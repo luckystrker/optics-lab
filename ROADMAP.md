@@ -6,10 +6,11 @@ Optics Lab is a general-purpose simulation toolkit. A model is available when it
 
 | Area | Available | Open work and acceptance checks |
 |---|---|---|
-| Geometric optics | Planar apertures, mirrors, one dielectric interface, opaque analytic solids and shadows | Local coordinate frames and curved optical surfaces. Check reversibility, finite boundaries and grazing contacts. Return numerical failures separately from physical misses. |
+| Geometric optics | Local frames, ball lenses, finite refractive blocks, apertures, mirrors, opaque solids and shadows | General aspheres, nested media and cemented interfaces. Check reversibility, finite boundaries and grazing contacts. Return numerical failures separately from physical misses. |
+| 3D transport | Forward polarized packets, coatings, finite media, pixel detectors, filters by path and intensity-pattern sources | Add phase-preserving wave propagation between selected planes. Compare interference and energy against standalone wave controls. |
 | Imaging | Geometric refocus, complex pupil PSF, spectral MTF through focus, concentric film masks | Compare calibrated aberrations with measured PSFs at held-out focus settings. |
 | Spectral radiometry | Sampled XYZ, single plate, bounded detector readings | Calibrated source and detector spectra with provenance. Predict held-out measurements and propagate uncertainty. |
-| Media | Unscattered radiance, passive exposures and multiple scattering in absorbing and emitting slabs | Add finite geometry and refractive faces. Check escape and boundary losses against independent transport solutions. |
+| Media | Unscattered radiance, passive exposures, scattering and emission in slabs and finite refractive volumes | Add heterogeneous densities and measured scattering kernels. Check escape and boundary losses against independent transport solutions. |
 | Wave optics | Scalar angular spectrum, paraxial Fourier imaging and partial spatial coherence at a single frequency | Quantify aliasing with an independent diffraction integral. Add temporal coherence with delay and bandwidth controls. |
 | Materials and polarization | Jones elements, coherent stacks, complex indices, multiple reflections and individual layer losses. Separate GGX reflection for rough dielectrics | Rough transmission and multiple surface bounces. Mixed coherent and incoherent layers, depolarization and measured scattering. Compare independent reflectance spectra. |
 | Time | Finite exposure bounds for a constant probe | Time-varying input, moving geometry, detector integration and impulse response. Check step and impulse limits, order of events and convergence in time. |
@@ -19,7 +20,7 @@ Optics Lab is a general-purpose simulation toolkit. A model is available when it
 ## Next integration checkpoints
 
 1. Extend [coated pupils](benchmarks/README.md#coated-pupil) to calibrated aberration maps. Compare with clear and phase-only controls.
-2. Couple the [bulk and surface models](benchmarks/README.md#scattering-and-partial-coherence) to geometry with explicit radiometric boundary conditions. Track escaped, absorbed and unresolved power. Preserve the existing isolated controls.
+2. Extend [3D transport](benchmarks/README.md#three-dimensional-scene) to rough transmission and inter-facet reflections. Reduce untracked power against independent angular measurements. Preserve the existing isolated controls.
 3. Add a reusable validation report with model version, dataset license, calibrated inputs, held-out rows, uncertainty and residuals. Keep examples independent of private downstream fixtures.
 
 ## Verification

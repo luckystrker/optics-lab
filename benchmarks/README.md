@@ -83,3 +83,29 @@ For indices 1 and 1.5, (incidence in degrees, α) pairs (0, 1), (45, 0.33), (70,
 ### Two pinholes
 
 The [partially coherent field calculation](https://pmc.ncbi.nlm.nih.gov/articles/PMC7467339/) uses uncorrelated combinations of basis fields. For neighboring unit pinholes with correlation γ, the discrete focal intensity at horizontal index offset k is (2 + 2 Re[γ exp(i 2π k/8)]) / 32 on the padded 4 × 8 grid. Test every pixel for γ = 0, 0.6, 0.8i and 1. The visibility equals |γ| on these grids within 10⁻¹⁴. The imaginary case checks the fringe shift. Parallel-plane tests separately compare against a direct sum over every field pair.
+
+## Three-dimensional scene
+
+Run `uv run --locked python benchmarks/scene3d.py`. The [forward solver](../src/opticslab/scene3d.py) launches equal-power packets independently per source. It samples a branch at each interface with probabilities given by outgoing Jones powers. Each surviving packet is renormalized. The implementation uses one random free path for each flight within a homogeneous volume. Every history receives one terminal classification. Physical measurements are still needed to validate material parameters and detector response.
+
+### Controls
+
+Each of the first four comparisons uses 65,536 paths and seed 60. CI allows five binomial standard deviations about each predicted fraction. The comparisons share material assumptions with the solver.
+
+| Quantity | Reference | 3D estimate |
+|---|---:|---:|
+| Transmission of absorbing glass with repeated internal reflections | 0.683338 | 0.681244 |
+| Forward escape from the scattering sample | 0.535769 | 0.534073 |
+| Hemispherical GGX return | 0.042176 | 0.042160 |
+| GGX power reaching a finite detector | 0.026795 | 0.026031 |
+
+- The glass plate has normal-incidence power reflectance R = 0.04 per face and one-pass internal transmission a = exp(−0.3). The geometric series gives T = (1 − R)² a / (1 − R² a²), with reflected fraction R + T R a. There is no coherence between passes.
+- A 10 mm thick sample of width 100,000 mm and index 1 approximates the laterally infinite [discrete-ordinates reference](#volume). The finite scene permits side escape. Two large detectors approximate hemisphere collection.
+- The [rough reflector](#surface) has α = 0.33, index 1.5 and incidence 45°. Compare the number of reflected packets with visible-normal quadrature. Independently integrate the BRDF over a 12 × 12 mm detector normal to the specular direction at 10 mm. The integrand includes both the surface projection and the detector solid angle.
+- A ball lens of radius 4 mm and index 1.5 is centered at z = 8 mm. Linearizing Snell at both surfaces gives exit height y/3 and slope −y/6 for entrance height y in mm. The predicted focus is z = 14 mm. For an input disk of radius 0.2 mm, a 20 µm square centered sensor at z = 13, 14 and 15 mm recorded 10.77%, 91.93% and 10.73% of input power with 8,192 packets each.
+
+### Combined example
+
+The [scene request](../examples/scene3d.json) launches 32,768 packets from each of a 1 W beam and a 2.56 mW isotropic volume source. The sensor collects 56.27 mW. The ordered lens exit, sample exit and rough reflection filter collects 32.35 mW. The separate filter for a sample scattering event followed by rough reflection collects 2.63 mW. These filters overlap. Subtracting the first filter from total power includes every path missing any required step.
+
+The example reports 645.24 mW as untracked at rough encounters. This is the energy outside the modeled single reflection. The run has no geometrically unresolved or event-limited histories. A closed packet ledger alone gives no bound on how much untracked light could reach the detector in a real assembly.

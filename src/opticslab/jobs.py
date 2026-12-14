@@ -21,6 +21,7 @@ from . import (
     photometry,
     polarization,
     rough,
+    scene3d,
     transport,
     volume,
     wave,
@@ -722,8 +723,8 @@ class Coherence(Model):
         coherence.factor(self.covariance(), n)
         return self
 
-    def solve(self):
-        out = coherence.propagate(
+    def propagate(self):
+        return coherence.propagate(
             [f.samples() for f in self.fields],
             self.covariance(),
             self.pitch_um,
@@ -732,6 +733,9 @@ class Coherence(Model):
             focal_mm=self.focal_mm,
             padding=self.padding,
         )
+
+    def solve(self):
+        out = self.propagate()
         return dict(
             intensity=out.intensity.tolist(),
             pitch_yx_um=list(out.pitch_yx_um),
@@ -739,6 +743,132 @@ class Coherence(Model):
             output_norm2=out.output_norm2,
             window_norm2=out.window_norm2,
         )
+
+
+class Located(Model):
+    name: Annotated[str, Field(min_length=1)]
+    center_mm: Vector
+
+
+class Oriented(Located):
+    normal: Vector
+    x_axis: Vector | None = None
+
+
+class Bulk(Model):
+    n: Positive = 1.0
+    absorption_per_m: Nonnegative = 0.0
+    scattering_per_m: Nonnegative = 0.0
+    g: Annotated[StrictFloat, Field(gt=-1, lt=1)] = 0.0
+    emission_w_m3: Nonnegative = 0.0
+    layers: list[Film] = Field(
+        default_factory=list, description="Exterior to interior on every face"
+    )
+
+
+class Sphere(Located, Bulk):
+    kind: Literal["sphere"]
+    radius_mm: Positive
+
+
+class Block(Oriented, Bulk):
+    kind: Literal["block"]
+    size_mm: Annotated[list[Positive], Field(min_length=3, max_length=3)]
+
+
+class Panel(Oriented):
+    size_mm: Annotated[list[Positive], Field(min_length=2, max_length=2)]
+
+
+class Screen(Panel):
+    kind: Literal["detector"]
+    pixels_xy: Annotated[
+        list[Annotated[int, Field(strict=True, ge=1, le=1024)]],
+        Field(min_length=2, max_length=2),
+    ]
+
+
+class Specular(Panel):
+    kind: Literal["mirror"]
+
+
+class Stop(Panel):
+    kind: Literal["stop"]
+    opening_radius_mm: Nonnegative = 0.0
+
+
+class Analyzer(Panel):
+    kind: Literal["polarizer"]
+
+
+class WavePlate(Panel):
+    kind: Literal["retarder"]
+    retardance_deg: StrictFloat
+
+
+class Texture(Panel):
+    kind: Literal["rough"]
+    alpha: Annotated[StrictFloat, Field(gt=0, le=1)]
+    n_out: Positive
+
+
+Element3D = Annotated[
+    Block | Sphere | Screen | Specular | Stop | Texture | Analyzer | WavePlate,
+    Field(discriminator="kind"),
+]
+
+
+class JonesInput(Model):
+    field_real: Pair
+    field_imag: Pair = Field(default_factory=lambda: [0.0, 0.0])
+
+    def normalized(self):
+        field = np.array(self.field_real) + 1j * np.array(self.field_imag)
+        norm = np.linalg.norm(field)
+        if not 0 < norm < np.inf:
+            raise ValueError("Beam polarization must have finite nonzero norm")
+        return field / norm
+
+
+class Beam(Oriented):
+    power_w: Positive
+    radius_mm: Nonnegative = 0.0
+    pattern: Coherence | None = Field(
+        None, description="Radiometric screen at the beam origin, replacing the disk"
+    )
+    polarization: JonesInput | None = None
+
+
+class RouteStep(Model):
+    element: str
+    event: Literal["entered", "exited", "scattered", "reflected", "passed"]
+
+
+class Route(Model):
+    name: Annotated[str, Field(min_length=1)]
+    via: Annotated[list[RouteStep], Field(min_length=1, max_length=64)]
+    detector: str
+
+
+class Scene3D(Model):
+    """Trace power from beams and finite emitting media through 3D optics to pixel detectors."""
+
+    operation: Literal["scene3d"]
+    routes: Annotated[list[Route], Field(max_length=16)] = Field(default_factory=list)
+    wavelength_nm: Positive = Field(description="Vacuum wavelength for this band")
+    beams: Annotated[list[Beam], Field(max_length=32)] = Field(default_factory=list)
+    elements: Annotated[list[Element3D], Field(min_length=1, max_length=128)]
+    paths: Annotated[int, Field(strict=True, ge=2, le=262144)] = 16384
+    max_events: Annotated[int, Field(strict=True, ge=1, le=1024)] = 64
+    seed: Annotated[int, Field(strict=True, ge=0)] = 0
+
+    @model_validator(mode="after")
+    def check_layout(self):
+        scene3d.prepare(self)
+        return self
+
+    def solve(self):
+        return scene3d.trace(self)
 
 
 Request = Annotated[
@@ -759,7 +889,8 @@ Request = Annotated[
     | UniformPath
     | Slab
     | Rough
-    | Coherence,
+    | Coherence
+    | Scene3D,
     Field(discriminator="operation"),
 ]
 ADAPTER = TypeAdapter(Request)
@@ -784,6 +915,7 @@ OPERATIONS = {
         Slab,
         Rough,
         Coherence,
+        Scene3D,
     )
 }
 

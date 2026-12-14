@@ -27,4 +27,5 @@ jobs:
       - run: uv run --locked python benchmarks/films.py
       - run: uv run --locked python benchmarks/coated_focus.py
       - run: uv run --locked python benchmarks/scattering.py
+      - run: uv run --locked python benchmarks/scene3d.py
       - run: uv build --wheel

@@ -1,0 +1,47 @@
+{
+  "operation": "scene3d",
+  "wavelength_nm": 550,
+  "paths": 32768,
+  "seed": 17,
+  "beams": [
+    {"name": "beam", "center_mm": [0,0,0], "normal": [0,0,1], "radius_mm": 1.5, "power_w": 1}
+  ],
+  "routes": [
+    {
+      "name": "folded",
+      "via": [
+        {"element": "lens", "event": "exited"},
+        {"element": "sample", "event": "exited"},
+        {"element": "fold", "event": "reflected"}
+      ],
+      "detector": "sensor"
+    },
+    {
+      "name": "scattered",
+      "via": [
+        {"element": "sample", "event": "scattered"},
+        {"element": "fold", "event": "reflected"}
+      ],
+      "detector": "sensor"
+    }
+  ],
+  "elements": [
+    {"kind": "sphere", "name": "lens", "center_mm": [0,0,8], "radius_mm": 4, "n": 1.5},
+    {
+      "kind": "block", "name": "sample", "center_mm": [0,0,15],
+      "normal": [0,0,1], "size_mm": [8,8,4], "n": 1.33,
+      "absorption_per_m": 20, "scattering_per_m": 80, "g": 0.6,
+      "emission_w_m3": 10000
+    },
+    {
+      "kind": "rough", "name": "fold", "center_mm": [0,0,24],
+      "normal": [1,0,-1], "x_axis": [0,1,0], "size_mm": [16,16],
+      "alpha": 0.12, "n_out": 1.5
+    },
+    {
+      "kind": "detector", "name": "sensor", "center_mm": [12,0,24],
+      "normal": [-1,0,0], "x_axis": [0,1,0], "size_mm": [20,20],
+      "pixels_xy": [16,16]
+    }
+  ]
+}

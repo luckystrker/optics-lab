@@ -29,6 +29,7 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [mirror](examples/mirror.json) | Incident directions and surface normal | Reflected unit directions |
 | [aperture](examples/aperture.json) | Observer, points and rectangular opening at z = 0 | Inclusive pass flags and count |
 | [scene](examples/scene.json) | Boxes or clipped ellipsoids, light and camera rays | First hits, distances, hard shadows and linear RGB |
+| [scene3d](examples/scene3d.json) | Beams, finite materials, films, panels and pixel detectors | Forward power transport, route images, event counts and a power budget |
 | [mask](examples/mask.json) | Background and target in linear RGB | Maximum neutral transmission, required addition and excess |
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
 | [spectrum](examples/spectrum.json) | Wavelengths, spectral radiance and observer weights | XYZ, luminance and chromaticity |
@@ -78,6 +79,31 @@ assert result["best_sample_dpt"] == 2.5
 ```
 
 The Python API returns the result body. Lower-level modules expose [finite-pupil refocusing](src/opticslab/eye.py), [light transport](src/opticslab/transport.py), [interfaces](src/opticslab/interface.py) and [photometric integration](src/opticslab/photometry.py).
+
+### Trace a three-dimensional optical assembly
+
+```sh
+uv run --locked optics-lab validate examples/scene3d.json
+uv run --locked optics-lab run examples/scene3d.json --out runs/assembly
+uv run --locked python benchmarks/scene3d.py
+```
+
+A collimated beam enters a ball lens, then a finite emitting and scattering block. A tilted rough dielectric redirects some of the light to a pixel detector. The detector also sees other paths. Compare its total power with the subset that followed the requested route.
+
+```python
+import json
+from pathlib import Path
+
+from opticslab.jobs import simulate
+
+job = json.loads(Path("examples/scene3d.json").read_text())
+out = simulate(job)
+print(out["power_w"])
+print(out["detectors"]["sensor"]["power_w"], out["routes"]["folded"]["power_w"])
+assert abs(out["ledger_residual_w"]) < 1e-12
+```
+
+The example gives about 56 mW at the detector and 32 mW through the specified lens, sample and reflector sequence. Filters can overlap. The single-bounce rough model leaves about 645 mW untracked. See [layout and power conventions](.agents/skills/optics-lab/references/scene3d.md) and [independent controls](benchmarks/README.md#three-dimensional-scene).
 
 ### Sampled fields
 
@@ -153,11 +179,12 @@ For use outside the checkout, copy the complete `.agents/skills/optics-lab` dire
 
 ## Physical scope
 
-- Lengths are in mm unless marked otherwise. Ray directions point along propagation. Scene lights point toward a distant source. Visibility uses opaque surfaces, direct lighting and constant fill. Linear RGB may exceed one.
+- Lengths are in mm unless marked otherwise. Ray directions point along propagation. In `scene`, lights point toward a distant source. Visibility uses opaque surfaces, direct lighting and constant fill. Linear RGB may exceed one.
 - The single-interface operation is lossless and isotropic. T and R describe power. A neutral mask computes a per-ray bound. Combining independent per-ray solutions into a single optical system needs further checks.
 - The geometric eye and wave pupil share a paraxial focus convention. Coated zones assume normal incidence in air. The model omits visual adaptation.
 - Coherent film stacks allow passive complex indices and real exterior media. Each layer is uniform, smooth and isotropic. The incidence angle can vary across cases. No rough-surface scattering is included.
-- Volume transport assumes a steady homogeneous slab with open faces. Rough dielectric reflection models one microfacet bounce. These are separate calculations. Scene shading and coherent films do not automatically include either effect.
+- The standalone slab has open faces. In `scene3d`, separated homogeneous blocks and spheres support refractive boundaries, thin films, absorption, emission and scattering. GGX panels model one microfacet bounce. The remaining rough-surface power has an explicit untracked category.
+- Each `scene3d` request uses one wavelength and analog Monte Carlo in air. Jones polarization follows each packet until a depolarizing bulk scatter. A coherent source pattern can set the launch intensity. The solver omits interference between separate ray paths.
 - Partial spatial coherence uses scalar fields at one frequency. The user supplies their statistical correlations.
 - Scalar propagation assumes parallel planes in a homogeneous medium. Focal-plane diffraction is paraxial. Jones chains use a single fully polarized input and aligned incidence planes. The models omit polarization mixing in propagation and depolarizing materials.
 - Spectral radiance is in W/(m² sr nm). Supply the matching observer functions on the same nanometre grid. The example uses synthetic weights for a unit test. Absolute photometry requires calibrated input. No third-party spectral datasets are bundled.
