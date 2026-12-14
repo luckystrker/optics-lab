@@ -827,10 +827,26 @@ class ImagingBand(Band):
     )
 
 
+class BarSource(Model):
+    """Uniform angular illumination of a binary amplitude grating."""
+
+    sigma: Fraction = Field(
+        description="Source radius divided by the projected pupil radius. Zero means one axial plane wave."
+    )
+    samples: Annotated[int, Field(strict=True, ge=64, le=65536)] = Field(
+        default=2048,
+        description="Equal-area directions per quadrant, ignored for a point source",
+    )
+
+
 class LensImaging(Model):
     """Axial scalar PSF, signed OTF, MTF and square-wave contrast through focus."""
 
     operation: Literal["lens_imaging"]
+    bar_source: BarSource | None = Field(
+        default=None,
+        description="Add a finite-source binary grating result alongside the incoherent response.",
+    )
     pupil: Annotated[CircularPupil | TracedPupil, Field(discriminator="kind")]
     bands: Annotated[list[ImagingBand], Field(min_length=1, max_length=32)]
     cycles_per_mm: Annotated[list[Positive], Field(min_length=1, max_length=128)]

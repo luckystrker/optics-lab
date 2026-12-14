@@ -177,4 +177,6 @@ The [scan](../examples/transient.json) has a pulse of duration 8 ms followed by 
 
 [Axial imaging](lens-imaging.md) checks signed OTF against a direct integral over overlapping pupils, compares defocused images with angular spectrum propagation and tests square-wave contrast by spatial convolution.
 
+[Finite-source controls](through-focus.md) compare image harmonics with a direct field calculation, test a matched-pupil identity and evaluate six measured contrast profiles.
+
 [Published comparisons](optical-core.md) cover angular reflection, slit positions, point widths and contrast. The page also includes an optional transmission and color benchmark for six silica panes. The historical objective contrast discrepancy remains open.

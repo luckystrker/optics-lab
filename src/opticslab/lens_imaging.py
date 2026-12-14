@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from . import axial, response
+from . import axial, grating, response
 
 
 def prepare(job):
@@ -53,6 +53,8 @@ def prepare(job):
         exit_plane = source.exit_plane_mm
         if exit_plane is None:
             exit_plane = pupils[0].rear_limit_mm
+    source_disk = job.bar_source
+    work = 0
     for p, b in zip(pupils, job.bands, strict=True):
         length = b.wavelength_nm * 1e-6
         for dz in job.offsets_mm:
@@ -65,6 +67,16 @@ def prepare(job):
                 > 16384
             ):
                 raise ValueError("Split the frequency sweep into smaller batches")
+            if source_disk is not None:
+                count = source_disk.samples if source_disk.sigma else 1
+                work += count * sum(
+                    grating.orders(field, source_disk.sigma, f)[1]
+                    for f in job.cycles_per_mm
+                )
+                if work > 2**27:
+                    raise ValueError(
+                        "Use fewer directions or split the grating sweep into smaller batches"
+                    )
     return pupils, incident, weights, focus, exit_plane
 
 
@@ -83,7 +95,7 @@ def solve(job):
         )
     rows = []
     for dz in job.offsets_mm:
-        spreads, components = [], []
+        spreads, components, fields = [], [], []
         for p, b in zip(pupils, job.bands, strict=True):
             field = p.project(
                 focus + dz, b.wavelength_nm * 1e-6, job.samples, exit_plane
@@ -98,6 +110,7 @@ def solve(job):
                 )
             )
             spreads.append(out)
+            fields.append(field)
         rows.append(
             dict(
                 offset_mm=dz,
@@ -108,6 +121,10 @@ def solve(job):
                 ),
             )
         )
+        if job.bar_source is not None:
+            rows[-1]["illuminated_bars"] = grating.image(
+                fields, weights, job.bar_source, job.cycles_per_mm, job.slit_um * 0.001
+            )
     return dict(
         focus_from_last_mm=focus if job.pupil.kind == "traced" else None,
         exit_plane_mm=exit_plane,

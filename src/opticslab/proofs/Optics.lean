@@ -383,6 +383,21 @@ theorem bar_modulation (m c : R) (pos : 0 < m) :
 
 variable {K : Type} [Field K]
 
+/-- The coherent zero and two equal first orders give a constant plus
+    first and second cosines. x is the cosine of grating phase. -/
+theorem grating_orders (d b x c s : K) (unit : c^2+s^2 = 1) :
+    (d+2*b*x*c)^2 + (2*b*x*s)^2 =
+    (d^2+2*b^2) + (4*d*b*c)*x + (2*b^2)*(2*x^2-1) := by
+  grind
+
+/-- At opposite bar centres the intensities have equal even parts.
+    A quadrature phase (c=0) eliminates the difference even with power
+    in the second harmonic. -/
+theorem grating_centres (d b c s : K) :
+    ((d+2*b*c)^2+(2*b*s)^2) - ((d-2*b*c)^2+(-2*b*s)^2) =
+    8*d*b*c := by
+  grind
+
 /-- Squared modulus after a complex transfer factor. -/
 theorem wave_modulus (x y c s : K) :
     (x*c-y*s)^2 + (x*s+y*c)^2 = (x^2+y^2)*(c^2+s^2) := by

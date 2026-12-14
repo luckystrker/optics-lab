@@ -102,6 +102,8 @@ For the reference, use the design NA of 0.20 at 532 nm and scale NA with wavelen
 
 The published observable averages maxima and minima of the radial sectors. Use a local equal-bar approximation. The nominal 250 cycles/mm optical cutoff at 780 nm gives NA 0.0975. A 3.45 µm sensor pixel and approximate magnification of 1.56 give an object-space width of 2.21 µm. At 100 cycles/mm the ideal sine MTF is 0.505, the optical square contrast 0.643 and the pixel-averaged square contrast 0.592. The latter exceeds the observed value by 0.172. The ideal reference omits the real lens, target transfer, pixel orientation, sampling and polar reconstruction.
 
+The [finite illumination study](through-focus.md) also checks defocus scans at six frequencies. It records both minimum locations and absolute contrast errors.
+
 ## Optional transmission and color check
 
 [Kim et al., NASA/TM-20240007129 (2024), Figures 17–22](https://ntrs.nasa.gov/api/citations/20240007129/downloads/NASA-TM-20240007129FINAL.pdf#page=33) report luminous transmission and chromaticity for six uncoated 33.02 mm fused silica panes. The optional [script](windows.py) takes two original CIE tables as arguments. Both remain external to the software. See the [observer](https://cie.co.at/datatable/cie-1931-colour-matching-functions-2-degree-observer) and [illuminant](https://cie.co.at/datatable/cie-standard-illuminant-d65) metadata and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

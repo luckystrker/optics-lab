@@ -24,6 +24,7 @@
   ],
   "cycles_per_mm": [10, 25, 50, 100],
   "slit_um": 3,
+  "bar_source": {"sigma": 0.25, "samples": 512},
   "offsets_mm": [-0.2, 0, 0.2],
   "samples": 256
 }

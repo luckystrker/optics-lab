@@ -37,7 +37,7 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [thermomechanical](examples/thermomechanical.json) | Assembly, uniform temperature, rigid mounts and cantilever loads | Transformed scene, deformation and optical prediction |
 | [transient](examples/transient.json) | Motion, temperature, gain intervals and response time | Frame powers, pixel energies, charge and detector response |
 | [measurement_check](examples/measurement_check.json) | Labeled observations, provenance and operating conditions | Residuals, bias, RMSE and optional acceptance test on held-out rows |
-| [lens_imaging](examples/lens_imaging.json) | Clear angular pupil or coaxial refracting groups, bands, detector planes and slit width | Radial PSF, signed transfer, MTF, square-wave contrast and collected power |
+| [lens_imaging](examples/lens_imaging.json) | Clear angular pupil or coaxial refracting groups, bands, detector planes and slit width | Radial PSF, signed transfer, MTF, incoherent and finite-source grating contrast, collected power |
 | [optical_validation](examples/optical_validation.json) | Bundled protocol and optional numerical refinement | Glass angle residuals, slit positions, objective focus, spot widths and contrast |
 | [mask](examples/mask.json) | Background and target in linear RGB | Maximum neutral transmission, required addition and excess |
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
@@ -172,6 +172,8 @@ echo '{"operation":"lens_imaging","pupil":{"kind":"circular","na":0.2},"bands":[
 
 Expect a 1.369 µm central width and zero contrast at 800 cycles/mm. Use the signed OTF to check reversals, the MTF for sinusoids and square CTF for equal-width bars. Check collected power before comparing stopped-down lenses. See the [request guide](.agents/skills/optics-lab/references/lens-imaging.md) and [independent numerical controls](benchmarks/lens-imaging.md).
 
+For a transmissive binary grating, the example also supplies `"bar_source":{"sigma":0.25,"samples":512}`. This models an angular source disk with a quarter of the projected pupil radius. Inspect `planes[].illuminated_bars` for the resulting intensity harmonics and Michelson contrast. The ordinary `contrast` array remains the incoherent reference. See [source controls and through-focus observations](benchmarks/through-focus.md).
+
 ## Compare the optical core with published experiments
 
 ```sh
@@ -181,7 +183,7 @@ uv run --locked python benchmarks/optical_core.py
 
 The [offline protocol](benchmarks/optical-core.md) compares calculations with published glass, slit, seven-surface lens, point-image and star-target observations. The same page describes a separate [window transmission and color check](benchmarks/optical-core.md#optional-transmission-and-color-check) using external CIE tables.
 
-The seven-surface model reproduces a published focal length calculation closely. At finite distance its full-aperture square-wave contrast is 3.31% versus 71% observed. The difference survives numerical refinement. Changing the assumed microscope acceptance and focus strongly changes contrast and collected power. The historical setup remains underdetermined. Check the [dataset attributions](src/opticslab/validation/references.json) and original sources before redistributing data.
+The seven-surface model reproduces a published focal length calculation closely. At finite distance its full-aperture incoherent square-wave contrast is 3.31% versus 71% observed. The difference survives numerical refinement. The source profile, microscope acceptance and focus strongly affect the prediction. The historical setup remains underdetermined. Check the [dataset attributions](src/opticslab/validation/references.json) and original sources before redistributing data.
 
 ## Operating conditions and measurements
 

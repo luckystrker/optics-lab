@@ -55,6 +55,8 @@ REQUIRED = {
     "axial_minimum",
     "conic_focus",
     "bar_modulation",
+    "grating_orders",
+    "grating_centres",
     "wave_modulus",
     "wave_phase",
     "film_flux",

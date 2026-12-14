@@ -34,7 +34,7 @@ Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository ro
 - [Waves and diffraction](references/waves.md) for angular spectra, complex pupils, sampling, PSF and MTF.
 - [Polarization](references/polarization.md) for Jones vectors, retarders, Stokes output and Fresnel phase.
 - [Coatings](references/films.md) for dispersion, interference and absorption in individual layers.
-- [Axial lens imaging](references/lens-imaging.md) for finite conjugates, dispersion, PSF, signed OTF, MTF and square-wave contrast.
+- [Axial lens imaging](references/lens-imaging.md) for finite conjugates, dispersion, PSF, signed OTF, MTF and gratings under finite illumination.
 - [Through-focus imaging](references/wave-focus.md) for coated pupils, spectral weighting and the geometric reference.
 - [Replays and verification](references/verification.md) for multiple runs, failures, numerical checks or Lean.
 

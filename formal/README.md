@@ -2,7 +2,7 @@
 
 [Optics.lean](../src/opticslab/proofs/Optics.lean) contains general proofs about ideal ray geometry and transport. They cover planar projection, conditional interval tests, aperture span, additive excess, neutral attenuation, paraxial defocus, specular reflection, the discriminant of Snell's law, forward uniqueness and lossless Fresnel power.
 
-The imaging proofs check the power recurrence and bounds for an incoherent parallel plate, the minimum of the quadratic axial focus objective, the constant path of the hyperboloid fixture and Michelson contrast for complementary bars. The plate oracle checks normal incidence at 129 glass indices between 1 and 4.
+The imaging proofs check the power recurrence and bounds for an incoherent parallel plate, the minimum of the quadratic axial focus objective, the constant path of the hyperboloid fixture and Michelson contrast for complementary bars. Two coherent grating identities check the intensity harmonics from the zero and two equal first orders and the difference between bar centres. The plate oracle checks normal incidence at 129 glass indices between 1 and 4.
 
 The wave checks cover complex multiplication, unit phase, the unnormalized two-point DFT energy identity and the fully polarized Stokes identity. These four proofs use algebra over a field. Full FFTs, complex square root branches and discretization are covered by numerical tests only. The rational cases exercise ray, transport and plate kernels.
 

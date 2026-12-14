@@ -33,6 +33,7 @@ jobs:
       - run: uv run --locked python benchmarks/environment.py
       - run: uv run --locked python benchmarks/optical_core.py
       - run: uv run --locked python benchmarks/lens_imaging.py
+      - run: uv run --locked python benchmarks/through_focus.py
       - run: uv build --wheel --out-dir "$RUNNER_TEMP/publish"
       - name: Replay every CLI example from the installed wheel
         run: |
