@@ -17,6 +17,7 @@ Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository ro
 - [Interfaces, mirrors and apertures](references/rays.md) for signs, propagation branches and boundary cases.
 - [3D power transport](references/scene3d.md) for optical assemblies, material boundaries, detector pixels and path filters.
 - [Scenes and masks](references/scenes.md) for hits, shadows and relative RGB.
+- [Interactive observer](references/observer.md) for camera orbits, binocular views, fixed emitter grids, sampled panels and offline interactive comparisons.
 - [Coherent optical paths](references/wave-scene.md) for phase maps, beam splitters and interference at detectors.
 - [Hybrid transport](references/hybrid.md) for a thick lens exit pupil and conversion of fields to packets.
 - [Spectral scenes](references/spectral-scene.md) for source spectra, dispersion, sensor current and XYZ maps.

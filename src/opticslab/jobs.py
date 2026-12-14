@@ -23,6 +23,7 @@ from . import (
     measurements,
     mechanics,
     medium,
+    observer,
     photometry,
     polarization,
     pupil,
@@ -190,6 +191,220 @@ class Surface(Model):
     def check(self):
         self.solid()
         return self
+
+
+class SurfacePattern(Model):
+    """Fixed local-space modulation of the prescribed exit radiance."""
+
+    sine_rad_mm: Vector = [0, 0, 0]
+    cosine_rad_mm: Vector = [0, 0, 0]
+    contrast: Fraction = 0
+    inset_rgb: RGB | None = None
+    inset_radius_fraction: Fraction = 1
+    inset_base_mm: Nonnegative = 0
+
+
+class Reference(Surface):
+    """Opaque digital surface, prescribed exit radiance or shaded albedo."""
+
+    pattern: SurfacePattern | None = None
+
+    @model_validator(mode="after")
+    def check_pattern(self):
+        if self.pattern and self.pattern.inset_rgb is not None and not self.radii_mm:
+            raise ValueError("The negative-y face inset requires a clipped ellipsoid")
+        return self
+
+
+Index = Annotated[int, Field(strict=True, ge=0)]
+
+
+class GridEmitter(Model):
+    """Incoherent cubic cells, x-major flat indices with z fastest."""
+
+    kind: Literal["grid"]
+    name: Annotated[str, Field(min_length=1)]
+    cells: Annotated[int, Field(strict=True, ge=1, le=96)]
+    indices: Annotated[list[Index], Field(min_length=1, max_length=96**3)]
+    rgb_per_mm: list[RGB]
+
+    @model_validator(mode="after")
+    def check(self):
+        if (
+            max(self.indices) >= self.cells**3
+            or len(self.rgb_per_mm) != len(self.indices)
+            or len(set(self.indices)) != len(self.indices)
+        ):
+            raise ValueError("Invalid sparse source entries")
+        return self
+
+
+class ShellEmitter(Model):
+    """Constant isotropic emission between successive spherical radii."""
+
+    kind: Literal["shells"]
+    name: Annotated[str, Field(min_length=1)]
+    radii_mm: Annotated[list[Positive], Field(min_length=1, max_length=128)]
+    rgb_per_mm: list[RGB]
+
+    @model_validator(mode="after")
+    def check(self):
+        if (
+            len(self.rgb_per_mm) != len(self.radii_mm)
+            or (np.diff(self.radii_mm) <= 0).any()
+        ):
+            raise ValueError("Expected increasing shell radii and one value per shell")
+        return self
+
+
+Emitter = Annotated[GridEmitter | ShellEmitter, Field(discriminator="kind")]
+
+
+class Specimen(Model):
+    name: Annotated[str, Field(min_length=1)]
+    lighting: Literal["prescribed", "directional"] = "prescribed"
+    reference: Annotated[list[Reference], Field(min_length=1, max_length=64)]
+    emitters: Annotated[list[Emitter], Field(min_length=1, max_length=16)]
+
+    @model_validator(mode="after")
+    def check(self):
+        for items in (self.reference, self.emitters):
+            if len({s.name for s in items}) != len(items):
+                raise ValueError("Use distinct names per reference and per emitter")
+        if self.lighting == "prescribed" and any(s.gloss for s in self.reference):
+            raise ValueError("Gloss requires directional lighting")
+        return self
+
+
+class SampledPanel(Model):
+    """Centered panel at a tiled thin lens array's back focal plane."""
+
+    pixel_pitch_mm: Positive
+    active_pixels: Annotated[
+        list[Annotated[int, Field(strict=True, ge=1, le=65536)]],
+        Field(min_length=2, max_length=2),
+    ]
+    blocks: Annotated[
+        list[Annotated[int, Field(strict=True, ge=2)]],
+        Field(min_length=1, max_length=32),
+    ]
+    transmission: Fraction = 1
+
+    @model_validator(mode="after")
+    def check(self):
+        if any(n % k for n in self.active_pixels for k in self.blocks) or len(
+            set(self.blocks)
+        ) != len(self.blocks):
+            raise ValueError("Each distinct lens block must tile both pixel dimensions")
+        return self
+
+
+class ObserverPose(Model):
+    specimen: Index = 0
+    emitter: Index = 0
+    model: Literal["volume", "window", "ideal", "off", "panel", "lenslet"] = "volume"
+    scale: Annotated[StrictFloat, Field(ge=0.05, le=1)] = 1
+    block_index: Index = 0
+    f_number: Annotated[StrictFloat, Field(ge=2, le=8)] = 2
+    azimuth_deg: Annotated[StrictFloat, Field(ge=-360, le=360)] = 25
+    elevation_deg: Annotated[StrictFloat, Field(ge=-90, le=90)] = 18
+    rotation_deg: Annotated[StrictFloat, Field(ge=-360, le=360)] = 0
+    distance_mm: Positive
+    field_mm: Positive
+    eye_offset_mm: StrictFloat = 0
+    pupil_mm: Annotated[StrictFloat, Field(ge=0, le=10)] = 4
+    focus_dpt: Annotated[StrictFloat, Field(ge=0, le=12)] | None = None
+    samples: Literal[1, 4, 16, 64] = 16
+    window_fraction: Fraction = 1
+    backdrop: Fraction = 0
+    stripes: StrictBool = False
+    support: StrictBool = False
+    blocker: Literal["off", "front", "back"] = "off"
+    slide_mm: StrictFloat = 0
+
+
+UV = Annotated[
+    list[Annotated[StrictFloat, Field(ge=-0.5, le=0.5)]],
+    Field(min_length=2, max_length=2),
+]
+
+
+class Observer(Model):
+    """Compare reference, additive volume and direct-window rays at a finite pupil."""
+
+    operation: Literal["observer"]
+    title: Annotated[str, Field(min_length=1, max_length=120)] = "Observer"
+    center_height_mm: Positive
+    side_mm: Positive
+    window_mm: Annotated[list[Positive], Field(min_length=2, max_length=2)]
+    panel: SampledPanel | None = None
+    objects: Annotated[list[Surface], Field(max_length=32)] = []
+    support: Surface | None = None
+    blocker_front: Surface | None = None
+    blocker_back: Surface | None = None
+    toward_light: Vector = [-0.5, -0.75, 1]
+    fill: Nonnegative = 0.15
+    specimens: Annotated[list[Specimen], Field(min_length=1, max_length=32)]
+    pose: ObserverPose
+    probes_uv: Annotated[list[UV], Field(min_length=1, max_length=4096)] = [[0, 0]]
+    ipd_mm: Positive = 64
+    head_separation_mm: Positive = 500
+
+    @model_validator(mode="after")
+    def check(self):
+        unit(self.toward_light)
+        p = self.pose
+        half = self.side_mm / 2
+        if self.panel is not None:
+            active = np.array(self.panel.active_pixels) * self.panel.pixel_pitch_mm
+            if (active > self.window_mm).any() or p.block_index >= len(
+                self.panel.blocks
+            ):
+                raise ValueError("Panel outside window or unavailable block")
+        elif p.model in ("panel", "lenslet") or p.block_index:
+            raise ValueError("Panel parameters are required for this model")
+        if self.center_height_mm < half or self.head_separation_mm <= self.ipd_mm:
+            raise ValueError("Invalid height or head separation")
+        if p.specimen >= len(self.specimens) or p.emitter >= len(
+            self.specimens[p.specimen].emitters
+        ):
+            raise ValueError("Unknown specimen or emitter")
+        if (p.support and not self.support) or (
+            p.blocker != "off" and not getattr(self, "blocker_" + p.blocker)
+        ):
+            raise ValueError("Missing selected obstacle")
+        if p.distance_mm <= np.sqrt(3) * half + p.pupil_mm / 2:
+            raise ValueError("Place the observer outside the test volume")
+        props = [
+            s
+            for s in [
+                *self.objects,
+                self.support,
+                self.blocker_front,
+                self.blocker_back,
+            ]
+            if s
+        ]
+        if len({s.name for s in props}) != len(props):
+            raise ValueError("Use unique object names")
+        if len({(s.name, s.lighting) for s in self.specimens}) != len(self.specimens):
+            raise ValueError("Use unique specimen and lighting pairs")
+        center = np.array([0, 0, self.center_height_mm])
+        for item in self.specimens:
+            if any(
+                isinstance(em, ShellEmitter) and em.radii_mm[-1] > half
+                for em in item.emitters
+            ):
+                raise ValueError("Shell outside the test volume")
+            for s in item.reference:
+                if np.any(s.low_mm < center - half) or np.any(
+                    s.high_mm > center + half
+                ):
+                    raise ValueError("Reference bounds outside the test volume")
+        return self
+
+    def solve(self):
+        return observer.solve(self)
 
 
 class Scene(Model):
@@ -1322,6 +1537,7 @@ Request = Annotated[
     | Mask
     | Focus
     | Scene
+    | Observer
     | Spectrum
     | Extinction
     | Exposure
@@ -1356,6 +1572,7 @@ OPERATIONS = {
         Mask,
         Focus,
         Scene,
+        Observer,
         Spectrum,
         Extinction,
         Exposure,

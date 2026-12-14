@@ -21,6 +21,16 @@ The example sends rays from an index of 1.5 into an index of 1.0. At normal inci
 
 You can also install from a checkout with `python -m pip install .` inside a virtual environment and use `optics-lab` directly.
 
+## Inspect an optical scene in a browser
+
+```sh
+uv run --locked optics-lab view examples/observer.json --out runs/inspection
+```
+
+Open `runs/inspection/index.html` in a browser. Drag to orbit, click to inspect the light along a ray and use the eye controls for focus or stereo. Motion uses a lower resolution and one central pupil ray. Pausing enables the requested pupil quadrature. The file works offline. It includes the complete scene, reference readings and source fields, so share it only with people allowed to see the inputs. Use `--lang ru` for the Russian interface.
+
+The [observer guide](.agents/skills/optics-lab/references/observer.md) explains the radiance models, the field of view of sampled panels and how to reproduce a selected probe. This viewer uses geometric optics and relative RGB.
+
 ## Operations
 
 | Request | Inputs | Outputs |
@@ -29,6 +39,7 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [mirror](examples/mirror.json) | Incident directions and surface normal | Reflected unit directions |
 | [aperture](examples/aperture.json) | Observer, points and rectangular opening at z = 0 | Inclusive pass flags and count |
 | [scene](examples/scene.json) | Boxes or clipped ellipsoids, light and camera rays | First hits, distances, hard shadows and linear RGB |
+| [observer](examples/observer.json) | Digital surfaces, physical stops, source fields, panel sampling, camera and pupil | Linear reference and model values, visibility, window access and an optional offline viewer |
 | [scene3d](examples/scene3d.json) | Beams, finite materials, films, panels and pixel detectors | Forward power transport, route images, event counts and a power budget |
 | [wave_scene](examples/wave_scene.json) | Monochromatic complex source, aligned 3D ports, mirrors, splitters and phase delays | Interference, complex detector fields, irradiance and power by segment |
 | [hybrid](examples/hybrid.json) | Named wave detector, optional FFT window and downstream 3D assembly | Direction cosines, power at the handoff, packet images and a joint energy ledger |

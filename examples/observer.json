@@ -1,0 +1,29 @@
+{
+  "operation": "observer",
+  "title": "Radial emission",
+  "center_height_mm": 44,
+  "side_mm": 80,
+  "window_mm": [74, 74],
+  "panel": {"pixel_pitch_mm":0.1, "active_pixels":[640,640], "blocks":[5,8,16,32]},
+  "objects": [
+    {"name":"base","low_mm":[-37,-37,-16],"high_mm":[37,37,0],"color":[0.11,0.13,0.17]}
+  ],
+  "blocker_front": {"name":"stop A","low_mm":[-9,-55,5],"high_mm":[9,-50,60],"color":[0.61,0.31,0.1]},
+  "blocker_back": {"name":"stop B","low_mm":[-9,50,5],"high_mm":[9,55,60],"color":[0.61,0.31,0.1]},
+  "specimens": [{
+    "name": "Sphere",
+    "reference": [{
+      "name":"sphere","low_mm":[-35,-35,9],"high_mm":[35,35,79],
+      "center_mm":[0,0,44],"radii_mm":[35,35,35],"color":[0.14,0.56,0.84]
+    }],
+    "emitters": [{
+      "kind":"shells","name":"Uniform","radii_mm":[35],"rgb_per_mm":[[0.002,0.008,0.012]]
+    },{
+      "kind":"shells","name":"Thin shell","radii_mm":[32,35],"rgb_per_mm":[[0,0,0],[0.0233333333333,0.093333333333,0.14]]
+    },{
+      "kind":"grid","name":"Two cells","cells":2,"indices":[0,7],"rgb_per_mm":[[0.02,0.005,0.001],[0.002,0.01,0.02]]
+    }]
+  }],
+  "pose":{"distance_mm":580, "field_mm":146},
+  "probes_uv":[[0,0],[0.1,-0.1],[0.3,0.3],[0,-0.34]]
+}

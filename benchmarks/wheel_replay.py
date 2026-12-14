@@ -36,6 +36,11 @@ def main():
             assert record == (folder / "result.json").read_bytes()
             replay = cli(tmp, "run", folder / "input.json")
             assert replay == record, name
+            if name == "observer":
+                assert cli(tmp, "view", source, "--out", "viewer") == record
+                html = (Path(tmp) / "viewer" / "index.html").read_text(encoding="utf-8")
+                assert result["input_sha256"] in html and "Optics.render" in html
+                assert "{{kernel.js}}" not in html and "{{PAYLOAD}}" not in html
     print(json.dumps(dict(version=opticslab.__version__, replays=len(operations))))
 
 

@@ -53,16 +53,24 @@ def execute(args):
     }
     if args.command == "validate":
         return {**info, "valid": True}
+    if args.command == "view" and request.operation != "observer":
+        raise ValueError("The viewer requires an observer request")
     # Some validators trace complete pupils. Solve the already validated job.
     with np.errstate(over="raise", invalid="raise", divide="raise"):
         result = request.solve()
     output = {**info, "result": result}
     payload = encode(output)
+    if args.command == "view":
+        from .viewer import page
+
+        html = page(data, output, args.lang)
     if args.out:
         directory = Path(args.out)
         directory.mkdir(parents=True, exist_ok=False)
         (directory / "input.json").write_text(encode(data) + "\n", encoding="utf-8")
         (directory / "result.json").write_text(payload + "\n", encoding="utf-8")
+        if args.command == "view":
+            (directory / "index.html").write_text(html, encoding="utf-8")
     return output
 
 
@@ -74,11 +82,16 @@ def main():
     commands.add_parser("schema", help="Print a JSON Schema").add_argument(
         "operation", nargs="?"
     )
-    for name in ("validate", "run"):
+    for name in ("validate", "run", "view"):
         cmd = commands.add_parser(name)
         cmd.add_argument(
             "input", nargs="?", default="-", help="Request file or - for stdin"
         )
+        if name == "view":
+            cmd.add_argument("--lang", choices=("en", "ru"), default="en")
+            cmd.add_argument(
+                "--out", required=True, help="New directory for an offline viewer"
+            )
         if name == "run":
             cmd.add_argument(
                 "--out", help="New directory for normalized input and result"

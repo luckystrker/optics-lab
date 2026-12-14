@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<title>Optics Lab</title>
+<style>{{theme.css}}</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 34 34" height="32" width="32" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <ellipse cx="17" cy="17" rx="14" ry="8" transform="rotate(-45 17 17)"/>
+      <ellipse cx="17" cy="17" rx="14" ry="8" transform="rotate(45 17 17)"/>
+      <circle cx="17" cy="17" r="2" fill="currentColor"/>
+    </svg>
+    <strong>Optics Lab</strong>
+    <span class="slash">/</span>
+    <strong id="project"></strong>
+  </div>
+  <div class="actions">
+    <button id="audit" class="quiet" type="button" aria-haspopup="dialog"><i id="led"></i><span id="verified" data-ru="Сверка…">Checking…</span></button>
+    <button id="about" type="button" class="small"><span class="help">?</span> <span data-ru="Методика">Method</span></button>
+    <button id="save" type="button" class="small">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M10 2v10m-4-4 4 4 4-4M3 12v4h14v-4"/>
+      </svg><span data-ru="Экспорт">Export</span>
+    </button>
+  </div>
+</header>
+<noscript>Enable JavaScript to trace rays locally. Включите JavaScript для расчёта лучей.</noscript>
+<div id="error" role="alert" hidden></div>
+<main>
+  <section class="bench">
+    <div class="bar">
+      <div id="mode" class="switch">
+        <button data-mode="pair" data-ru="Рядом">Pair</button>
+        <button data-mode="wipe" data-ru="Шторка">Wipe</button>
+        <button data-mode="delta" data-ru="Разность">Difference</button>
+        <button data-mode="stereo" data-ru="Стерео">Stereo</button>
+      </div>
+      <div class="row gap">
+        <label class="inline"><input id="bounds" type="checkbox"><span data-ru="Границы">Bounds</span></label>
+        <button id="reset" class="small"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8a6.5 6.5 0 1 1 1 6M4 3v5h5"/></svg><span data-ru="Сброс">Reset</span></button>
+      </div>
+    </div>
+    <div id="stage" data-layout="pair">
+      <div class="stage-labels"><span id="tagA"></span><span id="tagB"></span></div>
+      <div id="frames">
+        <canvas id="optical" tabindex="0" role="img" aria-label="Interactive optical simulation"></canvas>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div id="handle" hidden><span>↔</span></div>
+      </div>
+      <div class="scale-row">
+        <div><span class="scale" id="scale"></span><span id="scaleText"></span></div>
+        <span id="live"></span>
+      </div>
+      <progress id="progress" max="1" value="0"></progress>
+    </div>
+    <label id="wipe" class="inline" hidden><span data-ru="Разделитель">Divider</span>
+      <input id="split" type="range" min="0" max="100" step="1" value="50">
+    </label>
+    <div class="views">
+      <button id="play" aria-pressed="false" class="small">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path id="playShape" d="M5 3l12 7-12 7Z"/></svg>
+        <span id="playLabel" data-ru="Облёт">Orbit</span>
+      </button>
+      <div id="presets">
+        <button data-view="0,0" data-ru="Спереди">Front</button>
+        <button data-view="90,0" data-ru="Сбоку">Side</button>
+        <button data-view="180,0" data-ru="Сзади">Back</button>
+        <button data-view="0,90" data-ru="Сверху">Top</button>
+        <button data-view="0,-90" data-ru="Снизу">Bottom</button>
+      </div>
+      <div class="readout"><span id="angles"></span></div>
+    </div>
+    <div class="about-scene">
+      <span data-ru="Перетащите для обзора. Нажмите на точку, чтобы измерить сигнал.">Drag to orbit. Click a point to inspect its signal.</span>
+      <span data-ru="Колесо или щипок меняет масштаб.">Scroll or pinch to zoom.</span>
+    </div>
+    <section id="metrics" class="metrics">
+      <div><span data-ru="Ошибка RGB">RGB error</span><strong id="errorValue">—</strong><small>NRMSE</small></div>
+      <div><span data-ru="Свет вне силуэта">Outside silhouette</span><strong id="leakValue">—</strong><small data-ru="доля сигнала">of signal</small></div>
+      <div><span data-ru="Доступно из окна">Window access</span><strong id="reachValue">—</strong><small data-ru="по лучам">by ray</small></div>
+    </section>
+    <section id="probe" hidden>
+      <div class="row spread"><strong id="probeTitle"></strong><button id="clear" class="quiet" data-ru="Закрыть">Close</button></div>
+      <div id="probeData"></div>
+      <div class="minor" id="detail"></div>
+      <div class="path">
+        <div>
+          <strong data-ru="Главный луч · расстояние от глаза">Chief ray · distance from eye</strong>
+          <canvas id="profile" role="img"></canvas>
+          <div class="minor" id="contribution"></div>
+        </div>
+        <div>
+          <strong data-ru="Проекция на окно">Window projection</strong>
+          <canvas id="footprint" role="img"></canvas>
+          <div class="minor" id="intercept"></div>
+        </div>
+      </div>
+    </section>
+    <div class="statusline"><span id="gridInfo"></span><span data-ru="Условная модель · Относительный RGB">Conditional model · Relative RGB</span></div>
+  </section>
+  <aside>
+    <div class="intro">
+      <div class="eyebrow"><i></i><span data-ru="Наблюдатель">Observer</span></div>
+      <h1 data-ru="Оптическая сцена">Optical scene</h1>
+      <div id="sceneNames" class="switch"></div>
+      <label id="objectSelect" hidden><span data-ru="Объект">Specimen</span><select id="object"></select></label>
+      <label id="lampLabel" class="inline" hidden><input id="lit" type="checkbox"><span data-ru="Тени и блики на модели">Directional shading</span></label>
+      <label><span data-ru="Модель света">Light model</span>
+        <select id="model">
+          <option value="volume" data-ru="Объёмное свечение">Volume emission</option>
+          <option value="lenslet" data-ru="Панель с микролинзами">Microlens panel</option>
+          <option value="panel" data-ru="Панель без линз">Bare panel</option>
+          <option value="window" data-ru="Прямой выход из окна">Direct window</option>
+          <option value="ideal" data-ru="Идеальное добавление">Ideal addition</option>
+          <option value="off" data-ru="Источник выключен">Source off</option>
+        </select>
+      </label>
+      <label id="sources"><span data-ru="Распределение света">Emission profile</span><select id="emitter"></select></label>
+      <label id="blocks" hidden><span data-ru="Линзы и пиксели">Lenses and pixels</span><select id="block_index"></select></label>
+      <label id="focal" hidden><span><span data-ru="Диафрагменное число">F-number</span><output id="fOut"></output></span>
+        <input id="f_number" type="range" min="2" max="8" step=".1"></label>
+      <label id="opening" hidden><span><span data-ru="Ширина окна">Window size</span><output id="windowOut"></output></span>
+        <input id="window_fraction" type="range" min="0" max="1" step=".01"></label>
+      <label><span><span data-ru="Сторона объёма">Volume side</span><output id="sizeOut"></output></span>
+        <input id="scaleFactor" type="range" min=".05" max="1" step=".005"></label>
+      <p class="note" id="scope"></p>
+      <div class="row" id="panelPresets" hidden>
+        <button id="mini" data-ru="Малый · сверху">Small · top</button>
+        <button id="full" data-ru="Полный · сверху">Full · top</button>
+      </div>
+    </div>
+    <nav id="controls" class="tabs">
+      <button data-tab="camera" data-ru="Камера">Camera</button>
+      <button data-tab="eyes" data-ru="Глаз">Eye</button>
+      <button data-tab="room" data-ru="Среда">World</button>
+    </nav>
+    <section id="camera" class="group">
+      <label><span><span data-ru="Азимут">Azimuth</span><output id="azimuthOut"></output></span>
+        <input type="range" id="azimuth_deg" min="-180" max="180" step=".5"></label>
+      <label><span><span data-ru="Высота взгляда">Elevation</span><output id="elevationOut"></output></span>
+        <input type="range" id="elevation_deg" min="-90" max="90" step=".5"></label>
+      <label><span><span data-ru="Поле в плоскости центра">Field at center</span><output id="fieldOut"></output></span>
+        <input type="range" id="field_mm" step="any"></label>
+      <label><span><span data-ru="Дистанция">Distance</span><output id="distanceOut"></output></span>
+        <input type="range" id="distance_mm" step="any"></label>
+      <label><span><span data-ru="Поворот объекта">Object yaw</span><output id="rotationOut"></output></span>
+        <input type="range" id="rotation_deg" min="-180" max="180" step="1"></label>
+      <label><span data-ru="Движение">Motion</span><select id="motion">
+        <option value="camera" data-ru="Облёт вокруг сцены">Orbit scene</option>
+        <option value="object" data-ru="Вращение объекта">Rotate object</option>
+      </select></label>
+    </section>
+    <section id="eyes" class="group" hidden>
+      <label id="viewpoint"><span data-ru="Положение глаза">Eye position</span><select id="eye_offset_mm"></select></label>
+      <label id="stereoPair" hidden><span data-ru="Положение головы">Head position</span><select id="head"></select></label>
+      <label><span><span data-ru="Диаметр зрачка">Pupil diameter</span><output id="pupilOut"></output></span>
+        <input type="range" id="pupil_mm" min="0" max="10" step=".5"></label>
+      <label class="inline"><input id="autoFocus" type="checkbox"><span data-ru="Фокус на плоскости центра">Focus at scene center</span></label>
+      <label><span><span data-ru="Фокус">Accommodation</span><output id="focusOut"></output></span>
+        <input type="range" id="focus_dpt" min="0" max="12" step=".05"></label>
+      <label><span data-ru="Лучей на пиксель в покое">Rays per pixel at rest</span>
+        <select id="samples">
+          <option value="1" data-ru="1 · главный луч">1 · chief ray</option>
+          <option value="4" data-ru="4 · быстро">4 · quick</option>
+          <option value="16" data-ru="16 · уточнение">16 · refine</option>
+          <option value="64" data-ru="64 · проверка">64 · verify</option>
+        </select>
+      </label>
+      <label class="inline"><input id="aa" type="checkbox"><span data-ru="Сглаживание 2 × 2">2 × 2 supersampling</span></label>
+      <p class="note" data-ru="Во время движения рассчитывается главный луч. После остановки учитывается весь выбранный зрачок.">Motion uses the chief ray. The selected pupil is sampled at rest.</p>
+    </section>
+    <section id="room" class="group" hidden>
+      <label><span><span data-ru="Яркость фона">Background level</span><output id="bgOut"></output></span>
+        <input type="range" id="backdrop" min="0" max="1" step=".005"></label>
+      <label class="inline"><input id="stripes" type="checkbox"><span data-ru="Полосатый фон">Striped background</span></label>
+      <label id="stopLabel"><span data-ru="Непрозрачная преграда">Opaque stop</span>
+        <select id="blocker">
+          <option value="off" data-ru="Нет">Off</option>
+          <option value="front" data-ru="Со стороны −Y">On −Y side</option>
+          <option value="back" data-ru="Со стороны +Y">On +Y side</option>
+        </select>
+      </label>
+      <label id="shiftLabel"><span><span data-ru="Сдвиг по X">X shift</span><output id="slideOut"></output></span>
+        <input type="range" id="slide_mm" step="any"></label>
+      <label id="supportLabel" class="inline"><input id="support" type="checkbox"><span id="supportName"></span></label>
+      <label><span><span data-ru="Экспозиция экрана">Display exposure</span><output id="exposureOut"></output></span>
+        <input id="exposure" type="range" min="-5" max="3" step=".25" value="0"></label>
+      <p class="note" data-ru="Экспозиция меняет только вывод на экран. Числа под кадром вычисляются до коррекции и обрезки яркости.">Exposure affects presentation only. Values below the frame are computed before display correction and clipping.</p>
+    </section>
+  </aside>
+</main>
+<dialog id="method">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2 data-ru="Что показывает расчёт">Reading the comparison</h2>
+  <p id="auditText" class="audit"></p>
+  <p data-ru="Эталон использует первую видимую поверхность. Её цвет задан или вычисляется при направленном освещении с тенями и бликами в координатах объекта. Реальные препятствия и фон одинаковы в обоих кадрах. Свет модели прибавляется к ним. При повороте камеры источники остаются на месте.">The reference uses the nearest visible surface. Its outgoing radiance is specified or shaded by a directional lamp with shadows and gloss in object coordinates. Both views share physical objects and the backdrop. Modeled light adds to them. Changing the view never refits the sources.</p>
+  <p data-ru="В объёме суммируется излучение по длине пути до ближайшей преграды. Ячейки и слои светят во все стороны без поглощения. Их реальное создание здесь не моделируется.">The volume integrates emitted radiance along the ray up to the nearest obstacle. Isotropic voxels and shells do not absorb. Their physical generation is outside this model.</p>
+  <p data-ru="Прямой выход даёт эталонный сигнал только там, где продолжение луча достигает окна в плоскости Z = 0. Идеальное добавление снимает это ограничение. Оба режима служат геометрическими ориентирами.">Direct emission provides the target signal only for backward extensions reaching the window at Z = 0. Ideal addition removes this constraint. Both are geometric controls.</p>
+  <p id="panelMethod" hidden data-ru="На панели без линз записан вид по нормали. С линзами каждому пикселю заранее соответствует свой луч. Используются идеальные тонкие квадратные линзы, экран в фокусе, изоляция соседних ячеек и ограничение сигнала пикселя до 1. Видимый угол и шаг направления определяются числом пикселей и фокусным расстоянием. Доступность из окна учитывает только размер панели.">A bare panel stores a normal view. Each pixel behind the ideal square thin lenses stores one fixed ray. The screen is at focus, cells are isolated and pixel values clip at 1. The pixel count and focal length determine angular sampling and the view cone. Window access tests panel size only.</p>
+  <p data-ru="При изменении размера нижний зазор сохраняется, а камера следует за центром объёма. Для объёмного режима плотность излучения меняется обратно пропорционально размеру, сохраняя свет вдоль подобных лучей. Масштаб меняется без повторной оптимизации.">Scaling keeps the bottom clearance fixed and the camera follows the volume center. In volume mode emission per unit length varies inversely with size, preserving radiance on homologous rays. Scaling does not refit the field.</p>
+  <p data-ru="Ошибка RGB равна норме разности вклада источника и эталонного объекта, делённой на норму эталонного объекта. Фон и препятствия в этот показатель не входят. Засветка учитывает долю суммы RGB источника в пикселях без единого попадания в эталон. Доступность из окна считается по видимым лучам при любом источнике. Все три числа относятся к текущему кадру.">RGB error is the norm of the isolated signal difference divided by the target norm. Spill counts the fraction of total source RGB in pixels with no target ray. Window access counts eligible visible rays under every model. These summaries concern the current frame.</p>
+  <p data-ru="Шторка разделяет эталон и модель. Разность показывает модуль разницы полных линейных кадров, включая просвечивание фона. Стерео показывает модель для левого и правого глаза одной головы. Числа учитывают оба глаза. Щелчок измеряет точку через заданный зрачок без усреднения по площади пикселя.">The wipe splits the two images. Difference shows absolute differences of complete linear frames including background transmission. Stereo shows the model for two eyes of one head. Metrics pool both eyes. Clicks sample one sensor point through the selected pupil without pixel-area averaging.</p>
+  <p data-ru="Параксиальная геометрия глаза, равномерный зрачок и относительные линейные RGB. На экран выводится sRGB. Нет дифракции, адаптации глаза, измеренной яркости или волнового расчёта генератора. Частота кадров относится к браузеру.">Paraxial geometric eye, uniform pupil and relative linear RGB with sRGB output. No diffraction, visual adaptation, measured luminance or wave simulation of the source. Frame rate is that of the viewer.</p>
+  <p data-ru="На разрезе высота каждого столбца пропорциональна сумме RGB на миллиметр. Масштаб подстраивается под выбранный луч. Жёлтая черта отмечает первую поверхность модели, серая область начинается с реального препятствия. Справа показан вид сверху на окно с осью +Y вверх.">Each bar shows the local RGB sum per mm, scaled to the peak along that ray. Amber marks the first target surface. Gray shading starts at a real obstacle. The plan view has +Y up.</p>
+  <code id="digest"></code>
+</dialog>
+<dialog id="exports">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2 data-ru="Сохранить локально">Save locally</h2>
+  <p data-ru="PNG сохраняет оптический кадр без разметки. JSON содержит сцену, позу, источники и выбранную точку для проверки в Optics Lab. В стереорежиме выберите нужный глаз щелчком.">PNG saves the optical image without guides. JSON carries the scene, pose, emitters and selected probe for replay in Optics Lab. Click the desired eye in stereo.</p>
+  <div class="row"><button id="png" class="primary" data-ru="Кадр PNG">Image PNG</button><button id="json" data-ru="Сцена JSON">Scene JSON</button></div>
+  <p id="exportStatus" class="minor"></p>
+</dialog>
+<script id="data" type="application/json">{{PAYLOAD}}</script>
+<script id="kernel">{{kernel.js}}</script>
+<script id="worker" type="text/plain">{{worker.js}}</script>
+<script>{{ui.js}}</script>
+</body></html>
