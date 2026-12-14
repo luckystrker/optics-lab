@@ -12,7 +12,7 @@ from pydantic import (
     model_validator,
 )
 
-from . import eye, medium, photometry, transport
+from . import eye, medium, photometry, polarization, transport, wave
 from .interface import boundary, reflect
 from .scene import Solid, unit
 
@@ -272,6 +272,166 @@ class Exposure(Model):
         return medium.exposure(self.time_s, self.transmission, self.exposure_s)
 
 
+Row = Annotated[list[StrictFloat], Field(min_length=2)]
+Grid = Annotated[list[Row], Field(min_length=2)]
+
+
+class ComplexGrid(Model):
+    pitch_um: Positive
+    wavelength_nm: Positive = Field(description="Wavelength in the propagation medium")
+    field_real: Grid
+    field_imag: Grid | None = None
+    padding: Annotated[int, Field(strict=True, ge=1)] = 1
+
+    @model_validator(mode="after")
+    def check_grid(self):
+        ny, nx = len(self.field_real), len(self.field_real[0])
+        for grid in (self.field_real, self.field_imag):
+            if grid is not None and (
+                len(grid) != ny or any(len(row) != nx for row in grid)
+            ):
+                raise ValueError(
+                    "Both field components must have the same rectangular shape"
+                )
+        if ny * nx * self.padding**2 > 1024**2:
+            raise ValueError(
+                "JSON grid exceeds 2^20 padded samples. Use the wave Python API."
+            )
+        return self
+
+    def samples(self):
+        samples = np.asarray(self.field_real, dtype=complex)
+        if self.field_imag is not None:
+            samples.imag = self.field_imag
+        return samples
+
+
+class Propagate(ComplexGrid):
+    """Propagate a complex field using the forward angular spectrum."""
+
+    operation: Literal["propagate"]
+    distance_mm: Nonnegative
+
+    def solve(self):
+        result = wave.propagate(
+            self.samples(),
+            self.pitch_um,
+            self.wavelength_nm,
+            self.distance_mm,
+            padding=self.padding,
+        )
+        return {
+            "field_real": result.field.real.tolist(),
+            "field_imag": result.field.imag.tolist(),
+            "input_norm2": result.input_norm2,
+            "output_norm2": result.output_norm2,
+            "cropped_norm2": result.cropped_norm2,
+            "evanescent_norm2": result.evanescent_norm2,
+            "input_axial_flux": result.input_axial_flux,
+            "output_axial_flux": result.output_axial_flux,
+        }
+
+
+class Diffraction(ComplexGrid):
+    """Focal-plane PSF and incoherent MTF of a sampled complex pupil."""
+
+    operation: Literal["diffraction"]
+    focal_mm: Positive
+    padding: Annotated[int, Field(strict=True, ge=2)] = 2
+
+    @model_validator(mode="after")
+    def check_pupil(self):
+        if not self.samples().any():
+            raise ValueError("A dark pupil has no normalized PSF")
+        return self
+
+    def solve(self):
+        result = wave.diffraction(
+            self.samples(),
+            self.pitch_um,
+            self.wavelength_nm,
+            self.focal_mm,
+            padding=self.padding,
+        )
+        return {
+            "psf": result.psf.tolist(),
+            "mtf": result.mtf.tolist(),
+            "image_pitch_yx_um": list(result.image_pitch_um),
+            "frequency_step_per_mm": result.frequency_step_per_mm,
+            "parseval_ratio": result.parseval_ratio,
+        }
+
+
+class Polarizer(Model):
+    kind: Literal["polarizer"]
+    axis_deg: StrictFloat
+
+
+class Retarder(Model):
+    kind: Literal["retarder"]
+    axis_deg: StrictFloat
+    retardance_deg: StrictFloat
+
+
+class Dielectric(Model):
+    kind: Literal["interface"]
+    n_in: Positive
+    n_out: Positive
+    angle_deg: Annotated[StrictFloat, Field(gt=-90, lt=90)]
+    follow: Literal["reflected", "transmitted"]
+
+    @model_validator(mode="after")
+    def check(self):
+        if abs(np.sin(np.deg2rad(self.angle_deg))) >= 1:
+            raise ValueError("Incidence rounds to grazing")
+        return self
+
+
+Optic = Annotated[Polarizer | Retarder | Dielectric, Field(discriminator="kind")]
+Pair = Annotated[list[StrictFloat], Field(min_length=2, max_length=2)]
+
+
+def _state(field):
+    return {
+        "field_real": field.real.tolist(),
+        "field_imag": field.imag.tolist(),
+        "stokes": polarization.stokes(field).tolist(),
+    }
+
+
+class Polarization(Model):
+    """Follow a Jones vector through polarizers, retarders and dielectric splits."""
+
+    operation: Literal["polarization"]
+    field_real: Pair
+    field_imag: Pair = Field(default_factory=lambda: [0.0, 0.0])
+    elements: Annotated[list[Optic], Field(min_length=1)]
+
+    def solve(self):
+        field = np.asarray(self.field_real) + 1j * np.asarray(self.field_imag)
+        initial = _state(field)
+        steps = []
+        for item in self.elements:
+            if isinstance(item, Dielectric):
+                split = polarization.split(
+                    field, item.n_in, item.n_out, np.sin(np.deg2rad(item.angle_deg))
+                )
+                field = getattr(split, item.follow)
+                steps.append(
+                    {
+                        "branch": split.branch,
+                        "reflected": _state(split.reflected),
+                        "transmitted": _state(split.transmitted),
+                        "follow": item.follow,
+                    }
+                )
+            else:
+                retardance = item.retardance_deg if isinstance(item, Retarder) else None
+                field = polarization.element(field, item.axis_deg, retardance)
+                steps.append(_state(field))
+        return {"input": initial, "steps": steps, "output": _state(field)}
+
+
 Request = Annotated[
     Interface
     | Mirror
@@ -281,7 +441,10 @@ Request = Annotated[
     | Scene
     | Spectrum
     | Extinction
-    | Exposure,
+    | Exposure
+    | Propagate
+    | Diffraction
+    | Polarization,
     Field(discriminator="operation"),
 ]
 ADAPTER = TypeAdapter(Request)
@@ -297,6 +460,9 @@ OPERATIONS = {
         Spectrum,
         Extinction,
         Exposure,
+        Propagate,
+        Diffraction,
+        Polarization,
     )
 }
 

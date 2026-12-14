@@ -328,4 +328,29 @@ theorem plate_balance (t : R) (lo : 0 ≤ t) (hi : t ≤ 1) :
   have direct := OrderedRing.mul_nonneg lo lo
   grind
 
+variable {K : Type} [Field K]
+
+/-- Squared modulus after a complex transfer factor. -/
+theorem wave_modulus (x y c s : K) :
+    (x*c-y*s)^2 + (x*s+y*c)^2 = (x^2+y^2)*(c^2+s^2) := by
+  grind
+
+/-- A unit-modulus propagating mode preserves squared amplitude. -/
+theorem wave_phase (x y c s : K) (unit : c^2+s^2 = 1) :
+    (x*c-y*s)^2 + (x*s+y*c)^2 = x^2+y^2 := by
+  rw [wave_modulus, unit]
+  grind
+
+/-- Parseval scaling for a single unnormalized two-point DFT butterfly. -/
+theorem wave_butterfly (x y u v : K) :
+    (x+u)^2 + (y+v)^2 + (x-u)^2 + (y-v)^2 =
+    2 * (x^2+y^2+u^2+v^2) := by
+  grind
+
+/-- A deterministic Jones pair lies on the fully polarized Stokes cone. -/
+theorem stokes_pure (a b c d : K) :
+    (a^2+b^2+c^2+d^2)^2 =
+    (a^2+b^2-(c^2+d^2))^2 + (2*(a*c+b*d))^2 + (2*(a*d-b*c))^2 := by
+  grind
+
 end Optics

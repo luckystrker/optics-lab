@@ -1,6 +1,8 @@
 # Optics Lab
 
-A small Python lab for geometric optics and spectral photometry. Send a JSON request, get a numerical result, and replay the same inputs from a terminal, notebook or coding agent.
+A Python lab for rays, scalar wave optics, polarization and spectral photometry. Send a JSON request, get a numerical result, and replay the same inputs from a terminal, notebook or coding agent.
+
+[Roadmap](ROADMAP.md) · [Verification benchmarks](benchmarks/README.md) · [Agent skill](.agents/skills/optics-lab/SKILL.md)
 
 ## Try a boundary crossing
 
@@ -31,6 +33,9 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
 | [spectrum](examples/spectrum.json) | Wavelengths, spectral radiance and observer weights | XYZ, luminance and chromaticity |
 | [extinction](examples/extinction.json) | Uniform coefficient in m⁻¹ and path lengths in mm | Direct-beam fraction removed |
+| [propagate](examples/propagate.json) | Complex field, pitch, wavelength, distance and padding | Forward field, evanescent content, squared norms and axial flux |
+| [diffraction](examples/diffraction.json) | Complex pupil, pitch, wavelength and focal length | Intensity PSF, incoherent MTF, physical sampling and Parseval ratio |
+| [polarization](examples/polarization.json) | Jones vector and sequence of optical elements | Jones and Stokes states, reflected and transmitted branches |
 | [exposure](examples/exposure.json) | Transmission samples and exposure duration in seconds | Equivalent blackout time and bounds on mean removal |
 
 Extinction uses the Beer–Lambert law. Exposure integrates linear segments under constant incident light. Missing time can be anywhere between opaque and transparent. Both operations exclude light added to the detector by the medium. See [the measurement guide](.agents/skills/optics-lab/references/medium.md).
@@ -68,6 +73,22 @@ assert result["best_sample_dpt"] == 2.5
 
 The Python API returns the result body. Lower-level modules expose [finite-pupil refocusing](src/opticslab/eye.py), [light transport](src/opticslab/transport.py), [interfaces](src/opticslab/interface.py) and [photometric integration](src/opticslab/photometry.py).
 
+### Sampled fields
+
+Use [wave optics](src/opticslab/wave.py) directly for large NumPy arrays. This example calculates the incoherent modulation transfer at 24 cycles/mm, half the theoretical cutoff of the lens.
+
+```python
+from opticslab.wave import circular_pupil, diffraction
+
+pupil = circular_pupil(256, pitch_um=5, diameter_mm=0.96)
+result = diffraction(pupil, pitch_um=5, wavelength_nm=500, focal_mm=40)
+iy, ix = (n // 2 for n in result.psf.shape)
+offset = round(24 / result.frequency_step_per_mm)
+assert abs(result.mtf[iy, ix + offset] - 0.391) < 0.001
+```
+
+See the [sampling guide](.agents/skills/optics-lab/references/waves.md) for units, FFT boundaries and convergence, and the [polarization guide](.agents/skills/optics-lab/references/polarization.md) for phase conventions.
+
 ### Coding agents
 
 The repository includes an [Optics Lab skill](.agents/skills/optics-lab/SKILL.md) with task-specific references and [agent instructions](AGENTS.md). In a compatible agent, open the repository and try this prompt.
@@ -80,7 +101,8 @@ For use outside the checkout, copy the complete `.agents/skills/optics-lab` dire
 
 - Lengths are in mm unless marked otherwise. Ray directions point along propagation. Scene lights point toward a distant source. Visibility uses opaque surfaces, direct lighting and constant fill. Linear RGB may exceed one.
 - Interfaces are lossless and isotropic. T and R describe power. A neutral mask computes a per-ray bound. Combining independent per-ray solutions into a single optical system needs further checks.
-- The eye model is geometric and paraxial. Diffraction, visual adaptation and optical aberrations are outside its scope.
+- The eye model is geometric and paraxial. The independent wave module accepts a sampled complex pupil. Coupling to the eye and visual adaptation remain open.
+- Scalar propagation assumes parallel planes in a homogeneous medium. Focal-plane diffraction is paraxial. Jones chains use a single fully polarized input and aligned incidence planes. The models omit polarization mixing in propagation and depolarizing materials.
 - Spectral radiance is in W/(m² sr nm). Supply the matching observer functions on the same nanometre grid. The example uses synthetic weights for a unit test. Absolute photometry requires calibrated input. No third-party spectral datasets are bundled.
 
 ## Verification

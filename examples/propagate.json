@@ -1,0 +1,8 @@
+{
+  "operation": "propagate",
+  "pitch_um": 2,
+  "wavelength_nm": 500,
+  "distance_mm": 0.02,
+  "padding": 2,
+  "field_real": [[0,0,0,0,0],[0,0,1,0,0],[0,1,1,1,0],[0,0,1,0,0],[0,0,0,0,0]]
+}

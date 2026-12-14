@@ -50,6 +50,10 @@ REQUIRED = {
     "forward_unique",
     "fresnel_balance",
     "plate_balance",
+    "wave_modulus",
+    "wave_phase",
+    "stokes_pure",
+    "wave_butterfly",
 }
 
 

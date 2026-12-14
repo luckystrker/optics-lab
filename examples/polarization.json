@@ -1,0 +1,9 @@
+{
+  "operation": "polarization",
+  "field_real": [1, 0],
+  "elements": [
+    {"kind": "retarder", "axis_deg": 45, "retardance_deg": 90},
+    {"kind": "polarizer", "axis_deg": 0},
+    {"kind": "interface", "n_in": 1, "n_out": 1.5, "angle_deg": 0, "follow": "transmitted"}
+  ]
+}

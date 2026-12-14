@@ -1,0 +1,8 @@
+{
+  "operation": "diffraction",
+  "pitch_um": 10,
+  "wavelength_nm": 500,
+  "focal_mm": 30,
+  "padding": 2,
+  "field_real": [[0,1,1,0],[0,1,1,0],[0,1,1,0],[0,1,1,0]]
+}

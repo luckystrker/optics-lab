@@ -23,4 +23,5 @@ jobs:
       - run: uv run --locked pytest -q
         env:
           LEAN: ${{ github.workspace }}/formal/.toolchain/bin/lean
+      - run: uv run --locked python benchmarks/wave.py
       - run: uv build --wheel
