@@ -1,0 +1,17 @@
+{
+  "operation": "scene3d", "wavelength_nm": 550, "paths": 8192,
+  "beams": [{"name": "probe", "center_mm": [0,0,-10], "normal": [0,0,1], "radius_mm": 1, "power_w": 1}],
+  "elements": [
+    {
+      "kind": "lens", "name": "doublet", "center_mm": [0,0,0], "normal": [0,0,1], "radius_mm": 4,
+      "faces": [
+        {"z_mm": -2, "curvature_per_mm": 0.06, "conic": -1, "a4_per_mm3": -0.00002},
+        {"z_mm": 0, "curvature_per_mm": -0.04},
+        {"z_mm": 2, "curvature_per_mm": -0.04, "conic": -0.5}
+      ],
+      "indices": [1.5, 1.65]
+    },
+    {"kind": "detector", "name": "screen", "center_mm": [0,0,21], "normal": [0,0,1], "size_mm": [1,1], "pixels_xy": [8,8]}
+  ],
+  "routes": [{"name": "joined", "detector": "screen", "via": [{"element":"doublet","event":"refracted"}]}]
+}

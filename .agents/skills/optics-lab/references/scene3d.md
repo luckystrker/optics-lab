@@ -17,19 +17,20 @@ To project a partially coherent pattern, embed a complete [coherence](coherence.
 
 | Kind | Behavior |
 |---|---|
-| `block`, `sphere` | Smooth Snell and Fresnel interfaces. Set real `n`, optional [film layers](films.md) from exterior to interior on all faces, [bulk coefficients](volume.md), g and isotropic `emission_w_m3`. Power emitted equals volume in m³ times that coefficient. |
+| `block`, `sphere` | Smooth Snell and Fresnel interfaces or [rough transmission](rough.md#transmission-through-a-solid) using `rough_alpha`. Set real `n`, optional [film layers](films.md) from exterior to interior on all faces, [bulk coefficients](volume.md), g and isotropic `emission_w_m3`. Power emitted equals volume in m³ times that coefficient. |
+| `lens` | [Aspheric faces and cemented groups](lenses.md) with one real index per region, optionally coated or rough. |
 | `mirror` | Perfect conductor with a reflected Jones field. |
 | `rough` | One [GGX](rough.md) reflection attempt with slope parameter α and real substrate index. The unmatched fraction is `rough_untracked`. |
 | `stop` | Black rectangle with an optional circular opening. Zero radius blocks the center too. Positive openings include the rim. Rays missing the rectangle continue. |
 | `polarizer`, `retarder` | Ideal [Jones](polarization.md) elements. Local x projected transverse to propagation defines the reference axis. A retarder adds `retardance_deg` on the orthogonal component. |
 | `detector` | Ideal absorbing rectangular sensor. Specify `pixels_xy`. Read `irradiance_w_m2` in [y,x] order, increasing from the negative edge of each local axis. Multiply its sum by `pixel_area_m2` to recover watts. |
 
-An individual packet carries polarization through smooth interfaces, specular and rough reflections. A volume scatter completely depolarizes it by assumption. Coherent interference is local to each film stack. Propagation between distinct encounters combines powers. Use wave calculations for interference between distinct paths.
+An individual packet carries polarization through smooth interfaces, specular and rough reflections. A volume scatter completely depolarizes it by assumption. Coherent interference is local to each film stack. Propagation between distinct encounters combines powers. Use [wave_scene](wave-scene.md) for interference between distinct paths.
 
 ## Interpret the result
 
-Read `power_w` before using a detector image. Its mutually exclusive entries sum to launched power up to rounding. Check `geometry_unresolved`, `event_limit` and `rough_untracked` separately. More events can reduce truncation. Geometry ambiguities need a layout check. Tracking rough transmission and multiple facet bounces needs further physics. A small ledger residual only checks accounting.
+Read `power_w` before using a detector image. Its mutually exclusive entries sum to launched power up to rounding. Check `geometry_unresolved`, `event_limit` and `rough_untracked` separately. More events can reduce truncation. Geometry ambiguities need a layout check. Choose a finite dielectric with `rough_alpha` to trace rough transmission. Inspect `facet_limit` and increase `max_facet_hits` for unfinished microscopic encounters. A small ledger residual only checks accounting.
 
 Each beam and emitting solid launches `paths` equal-power packets in its own random stream. The `sources` records include outcome counts, detector counts and event totals. One packet can have several events. Wilson intervals are marginal sampling estimates for each recorded category or route, as fractions of that source. Rare pixels need additional sampling. Increase `max_events` separately to assess cutoff bias. Keep seed and source order fixed on replay.
 
-Use `routes` to measure an ordered subsequence of events ending at a named detector. Each step has an `element` and an `event`. Volumes support entered, exited, reflected and scattered. A mirror or rough surface supports reflected. A stop, polarizer or retarder supports passed. Other events may intervene. Every packet contributes at most once to each matching filter. **Routes can overlap.** To isolate bypass power, subtract a one-step reflected filter from its detector total. Filter images use the detector pixel area and orientation.
+Use `routes` to measure an ordered subsequence of events ending at a named detector. Each step has an `element` and an `event`. Volumes support entered, exited, reflected and scattered. Lens faces support entered, exited, refracted at an internal join and reflected. A mirror or rough panel supports reflected. A stop, polarizer or retarder supports passed. Other events may intervene. Every packet contributes at most once to each matching filter. **Routes can overlap.** To isolate bypass power, subtract a one-step reflected filter from its detector total. Filter images use the detector pixel area and orientation.

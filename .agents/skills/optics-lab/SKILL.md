@@ -1,6 +1,6 @@
 ---
 name: optics-lab
-description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, 3D optical assemblies, finite lenses, detector images, stray light, neutral masks, paraxial focus, spectral photometry, beam extinction, absorption, volume emission, multiple scattering, rough dielectric BRDF, partial spatial coherence, time-resolved transmission, diffraction, PSF, MTF, complex fields, Jones polarization, thin-film coatings, complex indices or polychromatic focus. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
+description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, 3D optical assemblies, aspheres, cemented lenses, rough refraction, interferometers, detector images, stray light, neutral masks, paraxial focus, spectral photometry, beam extinction, absorption, volume emission, multiple scattering, rough dielectric BRDF, partial spatial coherence, time-resolved transmission, diffraction, PSF, MTF, complex fields, Jones polarization, thin-film coatings, complex indices or polychromatic focus. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
 ---
 
 # Optics Lab
@@ -17,10 +17,12 @@ Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository ro
 - [Interfaces, mirrors and apertures](references/rays.md) for signs, propagation branches and boundary cases.
 - [3D power transport](references/scene3d.md) for optical assemblies, material boundaries, detector pixels and path filters.
 - [Scenes and masks](references/scenes.md) for hits, shadows and relative RGB.
+- [Coherent optical paths](references/wave-scene.md) for phase maps, beam splitters and interference at detectors.
+- [Lenses](references/lenses.md) for signed sag profiles, cemented interfaces, stops and geometric versus wave focus.
 - [Focus and spectra](references/sampling.md) for pupil quadrature, frequencies and photometric units.
 - [Extinction and exposure](references/medium.md) for path loss, pulse integration and missing time.
 - [Volume transport](references/volume.md) for emitting paths, scattering slabs, statistical intervals and unresolved energy.
-- [Rough surfaces](references/rough.md) for GGX reflection, directions and hemispherical integration.
+- [Rough surfaces](references/rough.md) for GGX reflection, transmission and multiple facet encounters.
 - [Partial coherence](references/coherence.md) for field correlations, mean intensity and interference visibility.
 - [Waves and diffraction](references/waves.md) for angular spectra, complex pupils, sampling, PSF and MTF.
 - [Polarization](references/polarization.md) for Jones vectors, retarders, Stokes output and Fresnel phase.

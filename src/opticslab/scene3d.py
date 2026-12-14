@@ -4,7 +4,7 @@ from collections import Counter
 
 import numpy as np
 
-from . import packet, volume
+from . import microsurface, packet, volume
 from .geometry3d import Shape, check_layout, dot, frame, nearest
 from .scene import unit
 
@@ -18,6 +18,8 @@ OUTCOMES = (
     "rough_untracked",
     "event_limit",
     "geometry_unresolved",
+    "facet_limit",
+    "barrel_absorbed",
 )
 
 
@@ -54,6 +56,7 @@ def prepare(job):
         "stop": {"passed"},
         "polarizer": {"passed"},
         "retarder": {"passed"},
+        "lens": {"entered", "exited", "reflected", "refracted"},
         "block": {"entered", "exited", "scattered", "reflected"},
         "sphere": {"entered", "exited", "scattered", "reflected"},
     }
@@ -86,7 +89,11 @@ def prepare(job):
             raise ValueError("Beam support must start in air, clear of all elements")
         sources.append((beam, -1, beam.power_w))
     for j, (obj, s) in enumerate(zip(items, shapes, strict=True)):
-        if not s.sheet:
+        if obj.kind == "lens":
+            for face in obj.faces:
+                for film in face.layers:
+                    film.layer().at(job.wavelength_nm)
+        elif not s.sheet:
             if not np.isfinite(obj.absorption_per_m + obj.scattering_per_m):
                 raise ValueError("Extinction outside numeric range")
             for film in obj.layers:
@@ -150,6 +157,7 @@ class _Batch:
         self.p, self.d, self.e = _launch(source, j, shapes, job.paths, self.rng)
         self.medium = np.full(job.paths, j)
         self.last = np.full(job.paths, -1)
+        self.region = np.zeros(job.paths, dtype=np.int16)
         self.live = np.ones(job.paths, bool)
         self.counts = dict.fromkeys(OUTCOMES, 0)
         self.power = power
@@ -192,6 +200,8 @@ class _Batch:
         self.finish(active[(hit < 0) & (medium >= 0)], "geometry_unresolved")
         for j in np.unique(medium[medium >= 0]):
             obj = self.job.elements[j]
+            if obj.kind == "lens":
+                continue
             k = obj.absorption_per_m + obj.scattering_per_m
             if not k:
                 continue
@@ -216,7 +226,9 @@ class _Batch:
             ids = active[select]
             self.p[ids] += dist[select, None] * self.d[ids]
             self.last[ids] = j
-            if self.shapes[j].sheet:
+            if self.job.elements[j].kind == "lens":
+                self.lens(j, ids)
+            elif self.shapes[j].sheet:
                 self.panel(j, ids)
             else:
                 self.interface(j, ids)
@@ -228,30 +240,99 @@ class _Batch:
         n[leaving] *= -1
         bad = ambiguous | (-dot(self.d[ids], n) < 2e-8)
         self.finish(ids[bad], "geometry_unresolved")
-        layers = tuple(f.layer() for f in obj.layers)
-        events = self.events[obj.name]
         for exit_side in (False, True):
             mask = (leaving == exit_side) & ~bad
-            group = ids[mask]
-            if not len(group):
-                continue
-            n1, n2 = (obj.n, 1.0) if exit_side else (1.0, obj.n)
-            out, field, r, t = packet.boundary(
-                self.d[group],
-                self.e[group],
-                n[mask],
+            if mask.any():
+                n1, n2 = (obj.n, 1.0) if exit_side else (1.0, obj.n)
+                self.cross(
+                    j,
+                    ids[mask],
+                    n[mask],
+                    n1,
+                    n2,
+                    obj,
+                    exit_side,
+                    "exited" if exit_side else "entered",
+                )
+
+    def lens(self, j, ids):
+        obj = self.job.elements[j]
+        face, normal, barrel, residual = self.shapes[j].surface(self.p[ids])
+        self.finish(ids[barrel], "barrel_absorbed")
+        cosine = dot(self.d[ids], normal)
+        bad = (abs(cosine) < 2e-8) | (residual > 1e-8)
+        self.finish(ids[bad & ~barrel], "geometry_unresolved")
+        indices = [1.0, *obj.indices, 1.0]
+        for k, f in enumerate(obj.faces):
+            for reverse in (False, True):
+                mask = ~bad & ~barrel & (face == k) & ((cosine < 0) == reverse)
+                if not mask.any():
+                    continue
+                i, o = (k + 1, k) if reverse else (k, k + 1)
+                entry = i in (0, len(indices) - 1)
+                exit_side = o in (0, len(indices) - 1)
+                event = "entered" if entry else "exited" if exit_side else "refracted"
+                group = ids[mask]
+                # Check adjacency independently of the intersection routine.
+                valid = (
+                    (self.medium[group] < 0)
+                    if entry
+                    else ((self.medium[group] == j) & (self.region[group] == i))
+                )
+                self.finish(group[~valid], "geometry_unresolved")
+                if not valid.any():
+                    continue
+                transmitted = self.cross(
+                    j,
+                    group[valid],
+                    normal[mask][valid] * (1 if reverse else -1),
+                    indices[i],
+                    indices[o],
+                    f,
+                    reverse,
+                    event,
+                )
+                self.region[transmitted] = 0 if exit_side else o
+
+    def cross(self, j, ids, n, n1, n2, finish, reverse, event):
+        name = self.job.elements[j].name
+        events = self.events[name]
+        if finish.rough_alpha is not None:
+            out, field, t, order, limit = microsurface.walk(
+                self.d[ids],
+                self.e[ids],
+                n,
                 n1,
                 n2,
-                layers[::-1] if exit_side else layers,
+                finish.rough_alpha,
+                self.job.max_facet_hits,
+                self.rng,
+            )
+            events.update(
+                facet_hits=int(order.sum()), multiple_hits=int((order > 1).sum())
+            )
+            self.finish(ids[limit], "facet_limit")
+            r = ~t & ~limit
+            t &= ~limit
+        else:
+            layers = tuple(f.layer() for f in finish.layers)
+            out, field, r, t = packet.boundary(
+                self.d[ids],
+                self.e[ids],
+                n,
+                n1,
+                n2,
+                layers[::-1] if reverse else layers,
                 self.job.wavelength_nm,
                 self.rng,
             )
-            self.d[group], self.e[group] = out, field
-            self.medium[group[t]] = -1 if exit_side else j
-            self.finish(group[~(r | t)], "film_absorbed")
+            self.finish(ids[~(r | t)], "film_absorbed")
             events["film_absorbed"] += int((~(r | t)).sum())
-            self.mark(obj.name, "reflected", group[r])
-            self.mark(obj.name, "exited" if exit_side else "entered", group[t])
+        self.d[ids], self.e[ids] = out, field
+        self.medium[ids[t]] = -1 if event == "exited" else j
+        self.mark(name, "reflected", ids[r])
+        self.mark(name, event, ids[t])
+        return ids[t]
 
     def panel(self, j, ids):
         obj, s = self.job.elements[j], self.shapes[j]

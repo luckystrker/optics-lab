@@ -109,3 +109,25 @@ Each of the first four comparisons uses 65,536 paths and seed 60. CI allows five
 The [scene request](../examples/scene3d.json) launches 32,768 packets from each of a 1 W beam and a 2.56 mW isotropic volume source. The sensor collects 56.27 mW. The ordered lens exit, sample exit and rough reflection filter collects 32.35 mW. The separate filter for a sample scattering event followed by rough reflection collects 2.63 mW. These filters overlap. Subtracting the first filter from total power includes every path missing any required step.
 
 The example reports 645.24 mW as untracked at rough encounters. This is the energy outside the modeled single reflection. The run has no geometrically unresolved or event-limited histories. A closed packet ledger alone gives no bound on how much untracked light could reach the detector in a real assembly.
+
+## Assemblies
+
+Run `uv run --locked python benchmarks/assemblies.py`. These controls compare models at synthetic inputs. They do not measure an optical assembly.
+
+### Coherent network
+
+The [interferometer](../examples/wave_scene.json) has equal geometric paths. A lossless 50/50 splitter gives equal amplitudes in quadrature. Applying the same splitter rule at recombination gives output fractions sin²(πδ/λ) and cos²(πδ/λ) for added optical path δ. Across 33 delays spanning a wavelength, the maximum absolute power error at A was below 10⁻¹⁴ W for 1 W input.
+
+A second control adds a linear phase ramp with two periods across a 64 × 64 square of width 0.64 mm. The affected arm travels another 20 mm. Relative to the constant arm, that mode accumulates an extra phase of 20 × (√(k² − (4π/0.64)²) − k), where k = 2π/0.0005 in inverse mm. Adding this drift to the local ramp predicts the fringes at A. The maximum absolute error in pixel power divided by mean incident pixel power was below 4 × 10⁻¹². CI allows 10⁻⁹. Tests also rotate the network and check reflection parity for asymmetric complex input.
+
+### Compound lens
+
+The independent paraxial check tracks height y and reduced angle u = nθ. An axial translation d adds du/n to y. At a face of curvature c the angle coordinate changes by −(n₂ − n₁)cy. The [two-material lens](../examples/assemblies/doublet.json) predicts a focus at z = 21.21333 mm. The ray solver uses the complete sag and normal. For a 0.2 mm input radius, 4,096 packets and a centered 2 µm square sensor the throughputs at offsets −0.5, 0 and +0.5 mm were 5.25%, 89.62% and 5.25%. This checks geometric focus only. Diffraction and physical sensor response are omitted.
+
+### Rough refraction
+
+For a finite solid the model follows the [Smith multiple-scattering construction](https://jo.dreggn.org/2016_microfacets.pdf) with [visible GGX normals](https://ggx-research.github.io/publication/2023/06/09/publication-ggx.html). Store the logarithm of the cumulative height C. Flight sampling adds an exponential variate divided by the signed Smith Λ. Crossing a facet exchanges C and 1 − C. Polarized Fresnel branching is applied at each hit. Unfinished walks at the interaction cap stay separate.
+
+- At normal incidence with α = 0.65 and indices 1 and 1.5, integrate over slope quantile u with slope α√(u/(1 − u)). For one transmitted interaction, average escape over uniform height to obtain 1/(1 + Λ) in the outgoing medium. Direct quadrature predicted 92.606% and 65,536 packets gave 92.685%. Including further encounters yielded 97.481% transmission.
+- With cosine-weighted directions from both sides at α = 0.45, compare n₁²T₁₂ and n₂²T₂₁. The difference was 1.88 combined sampling standard errors. CI allows five for this and the first-order check.
+- The [finite window](../examples/assemblies/rough_window.json) collected 14.00% at the front and 82.61% at the back. The remaining 3.39% escaped the two finite detectors. No sample reached either event cap. This control uses the new finite solid. The legacy reflection-only panel in the earlier combined scene retains its explicit untracked category.

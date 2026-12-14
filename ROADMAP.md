@@ -6,13 +6,13 @@ Optics Lab is a general-purpose simulation toolkit. A model is available when it
 
 | Area | Available | Open work and acceptance checks |
 |---|---|---|
-| Geometric optics | Local frames, ball lenses, finite refractive blocks, apertures, mirrors, opaque solids and shadows | General aspheres, nested media and cemented interfaces. Check reversibility, finite boundaries and grazing contacts. Return numerical failures separately from physical misses. |
-| 3D transport | Forward polarized packets, coatings, finite media, pixel detectors, filters by path and intensity-pattern sources | Add phase-preserving wave propagation between selected planes. Compare interference and energy against standalone wave controls. |
+| Geometric optics | Local frames, ball lenses, rotational aspheres, cemented groups, finite refractive blocks, apertures, mirrors, opaque solids and shadows | Extend to inflected profiles, freeforms and nested volumes. Check reversibility, finite boundaries and grazing contacts. Return numerical failures separately from physical misses. |
+| 3D transport | Forward polarized packets, coatings, finite media, pixel detectors, filters by path and intensity-pattern sources | Add a calibrated transition between field and packet transport, with detector response and uncertainty. |
 | Imaging | Geometric refocus, complex pupil PSF, spectral MTF through focus, concentric film masks | Compare calibrated aberrations with measured PSFs at held-out focus settings. |
 | Spectral radiometry | Sampled XYZ, single plate, bounded detector readings | Calibrated source and detector spectra with provenance. Predict held-out measurements and propagate uncertainty. |
 | Media | Unscattered radiance, passive exposures, scattering and emission in slabs and finite refractive volumes | Add heterogeneous densities and measured scattering kernels. Check escape and boundary losses against independent transport solutions. |
-| Wave optics | Scalar angular spectrum, paraxial Fourier imaging and partial spatial coherence at a single frequency | Quantify aliasing with an independent diffraction integral. Add temporal coherence with delay and bandwidth controls. |
-| Materials and polarization | Jones elements, coherent stacks, complex indices, multiple reflections and individual layer losses. Separate GGX reflection for rough dielectrics | Rough transmission and multiple surface bounces. Mixed coherent and incoherent layers, depolarization and measured scattering. Compare independent reflectance spectra. |
+| Wave optics | Scalar angular spectrum, coherent 3D port networks, paraxial Fourier imaging and partial spatial coherence | Quantify aliasing with an independent diffraction integral. Add temporal coherence with delay and bandwidth controls. |
+| Materials and polarization | Jones elements, coherent stacks, complex indices, multiple reflections and individual layer losses. GGX reflection and rough dielectric transmission with repeated microfacet encounters | Mixed coherent and incoherent layers, depolarization and measured scattering. Compare independent reflectance spectra. |
 | Time | Finite exposure bounds for a constant probe | Time-varying input, moving geometry, detector integration and impulse response. Check step and impulse limits, order of events and convergence in time. |
 | Thermal and mechanical effects | Planned | Thermal expansion and rigid mounts. Verify uniform heating, zero-load recovery and frame invariance. |
 | Tolerances | Planned | Seeded correlated variation and sensitivities. Recover analytic means and covariances before reporting yield estimates. |
@@ -20,11 +20,11 @@ Optics Lab is a general-purpose simulation toolkit. A model is available when it
 ## Next integration checkpoints
 
 1. Extend [coated pupils](benchmarks/README.md#coated-pupil) to calibrated aberration maps. Compare with clear and phase-only controls.
-2. Extend [3D transport](benchmarks/README.md#three-dimensional-scene) to rough transmission and inter-facet reflections. Reduce untracked power against independent angular measurements. Preserve the existing isolated controls.
+2. Validate [interferometers, lenses and rough boundaries](benchmarks/README.md#assemblies) against measured data. Compare finite-thickness diffraction with the thin wave lens and the ray focus.
 3. Add a reusable validation report with model version, dataset license, calibrated inputs, held-out rows, uncertainty and residuals. Keep examples independent of private downstream fixtures.
 
 ## Verification
 
-- [Numerical tests](tests) cover analytic limits, invalid inputs, conservation, CLI replay and grid refinement. [Wave benchmark](benchmarks/wave.py) records numerical errors across four grid sizes. The [scattering benchmark](benchmarks/scattering.py) compares independent numerical methods and analytic fringes.
+- [Numerical tests](tests) cover analytic limits, invalid inputs, conservation, CLI replay and grid refinement. [Wave benchmark](benchmarks/wave.py) records numerical errors across four grid sizes. The [scattering benchmark](benchmarks/scattering.py) compares independent numerical methods and analytic fringes. [Assembly controls](benchmarks/assemblies.py) check spatial interference, geometric focus and rough transmission.
 - [Lean](formal/README.md) checks selected algebraic identities and exact rational cases. Future checks include frame transformations, interval bounds and normalized discrete sums. FFT libraries and physical material laws remain outside the proofs.
 - A future event scheduler should specify causality and exposure ordering before adding formal state-machine checks. A calculation that lacks a measured input must preserve that uncertainty.

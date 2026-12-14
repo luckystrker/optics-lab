@@ -25,6 +25,7 @@ from . import (
     transport,
     volume,
     wave,
+    wave_scene,
 )
 from .interface import boundary, reflect
 from .scene import Solid, unit
@@ -755,7 +756,34 @@ class Oriented(Located):
     x_axis: Vector | None = None
 
 
-class Bulk(Model):
+class Finish(Model):
+    rough_alpha: Annotated[StrictFloat, Field(gt=0, le=1)] | None = None
+    layers: list[Film] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_finish(self):
+        if self.rough_alpha is not None and self.layers:
+            raise ValueError("A rough boundary cannot also carry coherent films")
+        return self
+
+
+class LensFace(Finish):
+    z_mm: StrictFloat
+    curvature_per_mm: StrictFloat = 0.0
+    conic: StrictFloat = 0.0
+    a4_per_mm3: StrictFloat = 0.0
+    a6_per_mm5: StrictFloat = 0.0
+    a8_per_mm7: StrictFloat = 0.0
+
+
+class Lens(Oriented):
+    kind: Literal["lens"]
+    radius_mm: Positive
+    faces: Annotated[list[LensFace], Field(min_length=2, max_length=16)]
+    indices: Annotated[list[Positive], Field(min_length=1, max_length=15)]
+
+
+class Bulk(Finish):
     n: Positive = 1.0
     absorption_per_m: Nonnegative = 0.0
     scattering_per_m: Nonnegative = 0.0
@@ -813,7 +841,7 @@ class Texture(Panel):
 
 
 Element3D = Annotated[
-    Block | Sphere | Screen | Specular | Stop | Texture | Analyzer | WavePlate,
+    Lens | Block | Sphere | Screen | Specular | Stop | Texture | Analyzer | WavePlate,
     Field(discriminator="kind"),
 ]
 
@@ -841,7 +869,7 @@ class Beam(Oriented):
 
 class RouteStep(Model):
     element: str
-    event: Literal["entered", "exited", "scattered", "reflected", "passed"]
+    event: Literal["entered", "exited", "refracted", "scattered", "reflected", "passed"]
 
 
 class Route(Model):
@@ -854,6 +882,7 @@ class Scene3D(Model):
     """Trace power from beams and finite emitting media through 3D optics to pixel detectors."""
 
     operation: Literal["scene3d"]
+    max_facet_hits: Annotated[int, Field(strict=True, ge=1, le=512)] = 64
     routes: Annotated[list[Route], Field(max_length=16)] = Field(default_factory=list)
     wavelength_nm: Positive = Field(description="Vacuum wavelength for this band")
     beams: Annotated[list[Beam], Field(max_length=32)] = Field(default_factory=list)
@@ -869,6 +898,58 @@ class Scene3D(Model):
 
     def solve(self):
         return scene3d.trace(self)
+
+
+class WaveSource(Oriented):
+    power_w: Positive
+    field: FieldGrid
+
+
+class Splitter(Panel):
+    kind: Literal["splitter"]
+    reflectance: Annotated[StrictFloat, Field(gt=0, lt=1)] = 0.5
+
+
+class PhaseDelay(Oriented):
+    kind: Literal["phase"]
+    delay_nm: StrictFloat = 0.0
+    delay_map_nm: Grid | None = None
+
+
+WaveElement = Annotated[
+    Lens | Screen | Stop | Specular | Splitter | PhaseDelay, Field(discriminator="kind")
+]
+
+
+class WaveScene(Model):
+    """Coherent scalar field transport through a centered 3D network of optical ports."""
+
+    operation: Literal["wave_scene"]
+    wavelength_nm: Positive
+    pitch_um: Positive
+    source: WaveSource
+    elements: Annotated[list[WaveElement], Field(min_length=1, max_length=64)]
+
+    @property
+    def samples(self):
+        return self.source.field.shape()[0]
+
+    @property
+    def width_mm(self):
+        return self.samples * self.pitch_um / 1000
+
+    @model_validator(mode="after")
+    def check_layout(self):
+        n, m = self.source.field.shape()
+        if n != m or n > 512:
+            raise ValueError(
+                "Wave source needs a square field up to 512 samples across"
+            )
+        wave_scene.layout(self)
+        return self
+
+    def solve(self):
+        return wave_scene.solve(self)
 
 
 Request = Annotated[
@@ -890,7 +971,8 @@ Request = Annotated[
     | Slab
     | Rough
     | Coherence
-    | Scene3D,
+    | Scene3D
+    | WaveScene,
     Field(discriminator="operation"),
 ]
 ADAPTER = TypeAdapter(Request)
@@ -916,6 +998,7 @@ OPERATIONS = {
         Rough,
         Coherence,
         Scene3D,
+        WaveScene,
     )
 }
 

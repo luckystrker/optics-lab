@@ -31,6 +31,8 @@ def frame(z, x=None):
 class Shape:
     """A sphere, oriented block or zero-thickness finite rectangle."""
 
+    convex = True
+
     def __init__(self, center, basis, half, *, sphere=False):
         self.center = np.asarray(center, float)
         self.basis = basis
@@ -40,6 +42,10 @@ class Shape:
 
     @classmethod
     def from_item(cls, item):
+        if item.kind == "lens":
+            from .asphere import LensShape
+
+            return LensShape(item)
         if item.kind == "sphere":
             return cls(item.center_mm, np.eye(3), [item.radius_mm] * 3, sphere=True)
         half = np.array(item.size_mm) / 2
@@ -128,7 +134,7 @@ def nearest(shapes, p, d, medium, last):
     for i, shape in enumerate(shapes):
         inside = medium == i
         # Convexity excludes an immediate return to a just-departed surface.
-        valid = inside | ((medium < 0) & (last != i))
+        valid = inside | ((medium < 0) & ((last != i) | (not shape.convex)))
         if not valid.any():
             continue
         dist = shape.distance(p, d, inside)

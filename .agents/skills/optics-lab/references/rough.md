@@ -9,3 +9,11 @@ Both directions in this BRDF convention point **away** from the surface. The nor
 - Check zero reflection for equal indices, reciprocity by swapping directions and the Fresnel limit at small α.
 
 The model includes Smith masking and shadowing with correlated heights and a single dielectric reflection per contributing facet. It omits refraction through the rough interface, inter-facet bounces, diffraction and polarization tracking. Leave the balance 1 − reflectance unassigned.
+
+## Transmission through a solid
+
+Use `scene3d` with `rough_alpha` on a block, sphere or individual lens face. Run `examples/assemblies/rough_window.json`. A block uses the same finish on all sides. For a rough entrance and a smooth exit, use a planar two-face [lens](lenses.md). Supply α in (0,1] and real positive indices. Omit α for an exactly smooth face. Coherent films and roughness on a single interface are mutually exclusive.
+
+The Smith model samples heights and visible GGX normals. Each encounter uses the polarized Fresnel probabilities for the current medium, including total internal reflection. A packet can return through several facets before escaping into either bulk medium. No lateral shift, diffraction, absorption within the interface or measured surface correlations are modeled.
+
+Compare `facet_hits` with `multiple_hits`, which counts macroscopic encounters requiring more than one sampled facet. Check `facet_limit` separately from the macroscopic `event_limit`. Increase `max_facet_hits` until the unfinished fraction is negligible. Equal indices transmit unchanged. The older zero-thickness `rough` panel retains its single-reflection behavior.

@@ -1,0 +1,9 @@
+{
+  "operation": "scene3d", "wavelength_nm": 550, "paths": 32768,
+  "beams": [{"name":"probe","center_mm":[0,0,-5],"normal":[0,0,1],"power_w":1}],
+  "elements": [
+    {"kind":"block","name":"window","center_mm":[0,0,0],"normal":[0,0,1],"size_mm":[40,40,2],"n":1.5,"rough_alpha":0.4},
+    {"kind":"detector","name":"front","center_mm":[0,0,-10],"normal":[0,0,1],"size_mm":[80,80],"pixels_xy":[8,8]},
+    {"kind":"detector","name":"back","center_mm":[0,0,10],"normal":[0,0,1],"size_mm":[80,80],"pixels_xy":[8,8]}
+  ]
+}

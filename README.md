@@ -30,6 +30,7 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [aperture](examples/aperture.json) | Observer, points and rectangular opening at z = 0 | Inclusive pass flags and count |
 | [scene](examples/scene.json) | Boxes or clipped ellipsoids, light and camera rays | First hits, distances, hard shadows and linear RGB |
 | [scene3d](examples/scene3d.json) | Beams, finite materials, films, panels and pixel detectors | Forward power transport, route images, event counts and a power budget |
+| [wave_scene](examples/wave_scene.json) | Monochromatic complex source, aligned 3D ports, mirrors, splitters and phase delays | Interference, complex detector fields, irradiance and power by segment |
 | [mask](examples/mask.json) | Background and target in linear RGB | Maximum neutral transmission, required addition and excess |
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
 | [spectrum](examples/spectrum.json) | Wavelengths, spectral radiance and observer weights | XYZ, luminance and chromaticity |
@@ -104,6 +105,35 @@ assert abs(out["ledger_residual_w"]) < 1e-12
 ```
 
 The example gives about 56 mW at the detector and 32 mW through the specified lens, sample and reflector sequence. Filters can overlap. The single-bounce rough model leaves about 645 mW untracked. See [layout and power conventions](.agents/skills/optics-lab/references/scene3d.md) and [independent controls](benchmarks/README.md#three-dimensional-scene).
+
+### Aspheric lenses, rough transmission and coherent paths
+
+```sh
+uv run --locked optics-lab run examples/assemblies/doublet.json
+uv run --locked optics-lab run examples/assemblies/rough_window.json
+uv run --locked optics-lab run examples/wave_scene.json
+uv run --locked python benchmarks/assemblies.py
+```
+
+The [doublet](.agents/skills/optics-lab/references/lenses.md) has three faces with two indices. The ray solver intersects the actual profiles, switches material at the shared face and follows reflected paths. The [rough window](.agents/skills/optics-lab/references/rough.md#transmission-through-a-solid) uses a Smith random walk to follow reflection and refraction on both sides of finite glass. Check `facet_limit` and `event_limit` independently.
+
+For a centered interferometer, [wave_scene](.agents/skills/optics-lab/references/wave-scene.md) propagates complex fields through a directed network. This example switches the output by varying the optical path delay in one arm.
+
+```python
+import json
+from pathlib import Path
+
+from opticslab.jobs import simulate
+
+job = json.loads(Path("examples/wave_scene.json").read_text())
+plate = next(e for e in job["elements"] if e["name"] == "delay")
+for delay in (0, 125, 250):
+    plate["delay_nm"] = delay
+    result = simulate(job)
+    print(delay, result["detectors"]["A"]["power_w"])
+```
+
+At 500 nm, the expected sequence is 0, 0.5 and 1 W. See the [control calculations](benchmarks/README.md#assemblies).
 
 ### Sampled fields
 
@@ -183,8 +213,9 @@ For use outside the checkout, copy the complete `.agents/skills/optics-lab` dire
 - The single-interface operation is lossless and isotropic. T and R describe power. A neutral mask computes a per-ray bound. Combining independent per-ray solutions into a single optical system needs further checks.
 - The geometric eye and wave pupil share a paraxial focus convention. Coated zones assume normal incidence in air. The model omits visual adaptation.
 - Coherent film stacks allow passive complex indices and real exterior media. Each layer is uniform, smooth and isotropic. The incidence angle can vary across cases. No rough-surface scattering is included.
-- The standalone slab has open faces. In `scene3d`, separated homogeneous blocks and spheres support refractive boundaries, thin films, absorption, emission and scattering. GGX panels model one microfacet bounce. The remaining rough-surface power has an explicit untracked category.
+- The standalone slab has open faces. In `scene3d`, separated homogeneous blocks and spheres support refractive boundaries, thin films, absorption, emission and scattering. For multiple GGX encounters specify `rough_alpha` on a solid or a lens face. The legacy `rough` panel models one microfacet bounce. The remaining rough-surface power has an explicit untracked category.
 - Each `scene3d` request uses one wavelength and analog Monte Carlo in air. Jones polarization follows each packet until a depolarizing bulk scatter. A coherent source pattern can set the launch intensity. The solver omits interference between separate ray paths.
+- `wave_scene` uses coherent scalar propagation on periodic square grids and centered, acyclic paths. Its lens model is a thin phase plate. Interference in a volume containing rough or scattering materials remains outside this model.
 - Partial spatial coherence uses scalar fields at one frequency. The user supplies their statistical correlations.
 - Scalar propagation assumes parallel planes in a homogeneous medium. Focal-plane diffraction is paraxial. Jones chains use a single fully polarized input and aligned incidence planes. The models omit polarization mixing in propagation and depolarizing materials.
 - Spectral radiance is in W/(m² sr nm). Supply the matching observer functions on the same nanometre grid. The example uses synthetic weights for a unit test. Absolute photometry requires calibrated input. No third-party spectral datasets are bundled.
