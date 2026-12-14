@@ -109,3 +109,36 @@ def test_calibration():
         detector_interval(ref, ref)
     with pytest.raises(ValueError):
         xyz([520, 540], np.zeros((2, 3)), [0, -1])
+
+
+def test_callable_environment_and_unit_ray_contract():
+    origins = np.array([[0.0, 0.0, 0.0], [1, 0, 0], [2, 0, 0]])
+    directions = np.array([[0.0, 2.0, 0.0], [0, 0, 2], [0, 0, -1]])
+    solid = Solid("tile", (-1, 1, -1), (1, 2, 1), (0.4,) * 3)
+
+    def sky(o, d):
+        assert o.shape == d.shape == (3, 3)
+        return np.column_stack((o[:, 0], d[:, 2] + 1, np.zeros(3)))
+
+    frame = trace([solid], origins, directions, [0, -1, 0], sky)
+    np.testing.assert_allclose(frame.rgb, [[0.46] * 3, [1, 2, 0], [2, 0, 0]])
+    with pytest.raises(ValueError):
+        trace([], origins, directions, [1, 0, 0], sky, unit_rays=True)
+    with pytest.raises(ValueError):
+        trace([], origins, directions, [1, 0, 0], lambda _o, _d: [1, -1, 0])
+    with pytest.raises(ValueError):
+        trace([], origins, directions, [1, 0, 0], lambda _o, _d: [1, 0, np.nan])
+
+
+def test_environment_refocus_uses_each_pupil_origin():
+    xy, w = pupil(3, 5, 16)
+
+    def background(origins, directions):
+        return origins**2
+
+    image = refocus([], [0, 1, 0], background, np.zeros(3), np.zeros((2, 2)), xy, w, 2)
+    np.testing.assert_allclose(image, [[9 / 16, 0, 9 / 16]] * 2, atol=1e-14)
+    flat = refocus(
+        [], [0, 1, 0], background, np.zeros(3), np.zeros((2, 2)), xy, w, 2, screen=300
+    )
+    np.testing.assert_allclose(flat, 0)

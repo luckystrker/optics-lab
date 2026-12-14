@@ -89,6 +89,24 @@ uv run --locked ruff format --check
 
 [Optional Lean checks](formal/README.md) verify general mathematical relations and compare numerical kernels with rational calculations. These checks cover model assumptions and arithmetic. Physical validation requires independent measurements.
 
+## Using the library in other simulations
+
+The Python ray tracer accepts a uniform RGB value, a color per ray or an environment function. A function sees world origins and normalized directions, both shaped (N, 3). The same environment can be passed to `eye.refocus` for finite-pupil sampling. JSON scene requests continue to accept plain data only.
+
+```python
+from opticslab.transport import trace
+
+
+def environment(origins, directions):
+    return (directions[:, 2:3] + 1) / 2
+
+
+image = trace([], [0, 0, 0], [[0, 0, 1]], [0, 0, 1], background=environment)
+assert image.rgb.tolist() == [[1, 1, 1]]
+```
+
+By default, `trace` normalizes input directions. Pass `unit_rays=True` to validate and preserve directions that are already normalized. The [Lean checker](formal/README.md) is available in the installed package for projects that add their own mathematical constraints.
+
 ## License
 
 [MIT](LICENSE)

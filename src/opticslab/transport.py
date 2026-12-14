@@ -16,22 +16,49 @@ class Image:
     shadow: np.ndarray
 
 
-def trace(objects, origin, direction, lamp, background=(0.0, 0.0, 0.0), fill=0.15):
-    """Pinhole rays from the observer. Ambient fill deliberately casts no shadow."""
-    direction = unit(direction)
+def trace(
+    objects,
+    origin,
+    direction,
+    lamp,
+    background=(0.0, 0.0, 0.0),
+    fill=0.15,
+    *,
+    unit_rays=False,
+):
+    """Trace a batch of rays with a constant, per-ray or callable linear RGB backdrop.
+
+    A callable receives (origins, unit_directions), both shaped (N, 3).
+    Use unit_rays=True for previously normalized input to avoid rounding twice.
+    """
+    direction = np.asarray(direction, float)
+    if direction.ndim != 2 or direction.shape[1] != 3:
+        raise ValueError("Expected directions with shape (N, 3)")
+    if unit_rays:
+        if not np.allclose(
+            np.linalg.norm(direction, axis=1), 1.0, rtol=0.0, atol=1e-12
+        ):
+            raise ValueError("Expected unit directions")
+    else:
+        direction = unit(direction)
     origin = np.asarray(origin, dtype=float)
+    origins = np.broadcast_to(origin, direction.shape)
+    if not np.isfinite(origin).all() or not np.isfinite(fill) or fill < 0:
+        raise ValueError("Expected finite origins and a nonnegative fill level")
     light = unit(lamp)
     depth, index = nearest(objects, origin, direction)
+    if callable(background):
+        background = background(origins, direction)
     rgb = np.broadcast_to(np.asarray(background, float), direction.shape).copy()
+    if not np.isfinite(rgb).all() or (rgb < 0).any():
+        raise ValueError("Expected finite nonnegative background radiance")
     shadow = np.zeros(len(depth), bool)
     for i, solid in enumerate(objects):
         mask = index == i
         if not mask.any():
             continue
         rays = direction[mask]
-        points = (
-            np.broadcast_to(origin, direction.shape)[mask] + depth[mask, None] * rays
-        )
+        points = origins[mask] + depth[mask, None] * rays
         normal, albedo = solid.material(points)
         cosine = np.maximum(0, normal @ light)
         lit = cosine > 0

@@ -15,3 +15,7 @@ The first ray hits at 4 mm. The second misses and returns null for surface and d
 ## Mask
 
 Use nonnegative linear RGB with a common scale for background and target. The largest feasible neutral transmission is the minimum of 1 and target/background over positive background channels. Zero background places no constraint. Check transmission × background + emission = target. The reported additive excess assumes no attenuation. Independent per-ray masks give an optimistic bound and do not imply simultaneous physical realizability.
+
+## Spatially varying backgrounds
+
+Use the Python API for ray-dependent backgrounds. Pass a function of origins and unit directions to `trace` or `refocus`. It must return finite nonnegative linear values broadcastable to (N, 3). With a finite pupil the origins can differ for each ray. Keep callbacks in trusted Python code, outside the JSON request.

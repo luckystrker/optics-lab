@@ -6,7 +6,7 @@ if [[ -n "$archive" ]]; then archive=$(realpath "$archive"); fi
 cd "$(dirname "$0")"
 version=4.36.0
 sha256=2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
-if [[ $(uname -sm) != "Linux x86_64" || $(<lean-toolchain) != "leanprover/lean4:v$version" ]]; then
+if [[ $(uname -sm) != "Linux x86_64" || $(<../src/opticslab/proofs/lean-toolchain) != "leanprover/lean4:v$version" ]]; then
     echo "Expected Linux x86_64 and Lean $version. Otherwise use elan." >&2
     exit 1
 fi

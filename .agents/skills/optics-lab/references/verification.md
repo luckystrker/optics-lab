@@ -16,6 +16,6 @@ The input SHA-256 covers canonical JSON after defaults, not source code or outpu
 
 ## Verify the implementation
 
-Run `uv run --locked pytest -q` for numerical and CLI regressions. Use `uv run --locked python formal/check.py` for theorem dependencies and comparisons against exact rational inputs. Lean is optional. Its pinned version and installation instructions are in `formal/`. The checker also accepts an absolute compiler path in LEAN.
+Run `uv run --locked pytest -q` for numerical and CLI regressions. Use `uv run --locked python formal/check.py` for theorem dependencies and comparisons against exact rational inputs. Lean is optional. Its pinned version and installation instructions are in `formal/`. The checker also accepts an absolute compiler path in LEAN. For a trusted downstream module, use the installed Python function opticslab.verification.check with the extension and required arguments.
 
 If a comparison fails, reduce it to one request and preserve both values with their units and tolerances. Distinguish a violated theorem hypothesis, numerical disagreement and an empirical discrepancy. Exact arithmetic on binary floating-point inputs cannot remove measurement uncertainty.

@@ -83,6 +83,6 @@ def refocus(objects, lamp, background, eye, slopes, xy, weights, focus, screen=N
             shift = 1 / screen - focus / 1000
         s = (slopes[None, :, :] + uv[:, None, :] * shift).reshape(-1, 2)
         directions = unit(np.column_stack((s[:, 0], np.ones(len(s)), s[:, 1])))
-        frame = trace(objects, origins, directions, lamp, background)
+        frame = trace(objects, origins, directions, lamp, background, unit_rays=True)
         image += np.einsum("i,ijk->jk", w, frame.rgb.reshape(len(uv), len(slopes), 3))
     return image

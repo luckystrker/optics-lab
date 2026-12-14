@@ -18,5 +18,9 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked ruff check
       - run: uv run --locked ruff format --check
+      - run: bash formal/install-linux.sh
+      - run: uv run --locked python formal/check.py
       - run: uv run --locked pytest -q
+        env:
+          LEAN: ${{ github.workspace }}/formal/.toolchain/bin/lean
       - run: uv build --wheel
