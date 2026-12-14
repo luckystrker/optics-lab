@@ -1,0 +1,20 @@
+{
+  "operation":"transient",
+  "assembly":{
+    "scene":{
+      "operation":"scene3d","wavelength_nm":550,"paths":128,
+      "beams":[{"name":"probe","center_mm":[0,0,0],"normal":[0,0,1],"power_w":1}],
+      "elements":[{"kind":"detector","name":"screen","center_mm":[0,0,10],"normal":[0,0,1],"size_mm":[8,1],"pixels_xy":[8,1]}]
+    },
+    "mounts":[{"name":"slider","members":["probe"],"pivot_mm":[0,0,0]}]
+  },
+  "intervals":[
+    {
+      "duration_s":0.008,"steps":8,
+      "start":{"temperature_c":20,"poses":{"slider":{"shift_mm":[-4,0,0]}}},
+      "end":{"temperature_c":20,"poses":{"slider":{"shift_mm":[4,0,0]}}}
+    },
+    {"duration_s":0.004,"steps":4,"start":{"temperature_c":20},"gain_start":0}
+  ],
+  "response_s":0.002,"save_frames":true
+}

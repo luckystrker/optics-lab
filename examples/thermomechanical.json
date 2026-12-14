@@ -1,0 +1,20 @@
+{
+  "operation": "thermomechanical",
+  "assembly": {
+    "reference_c": 20,
+    "scene": {
+      "operation": "scene3d", "wavelength_nm": 550, "paths": 2048,
+      "beams": [{"name": "probe", "center_mm": [0,0,0], "normal": [0,0,1], "power_w": 0.01, "radius_mm": 0.035}],
+      "elements": [
+        {"kind":"block","name":"plate","center_mm":[0,0,5],"normal":[0,0,1],"size_mm":[5,5,1],"n":1.46},
+        {"kind":"detector","name":"screen","normal":[0,0,1],"center_mm":[0,0,50],"size_mm":[0.6,0.2],"pixels_xy":[30,10]}
+      ]
+    },
+    "materials": [{"component":"plate","cte_ppm_k":0.5,"dn_per_k":[0.000009]}],
+    "mounts": [{
+      "name":"stage", "members":["screen"], "pivot_mm":[-50,0,50], "cte_ppm_k":20,
+      "cantilever":{"axis":[0,0,1],"load_direction":[1,0,0],"young_gpa":70,"length_mm":40,"inertia_mm4":8}
+    }]
+  },
+  "state": {"temperature_c":60,"poses":{"stage":{"force_n":1}}}
+}

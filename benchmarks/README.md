@@ -143,3 +143,32 @@ Run `uv run --locked python benchmarks/studies.py` from the checkout. The contro
 | 32 interferometers with correlated delay and splitter errors | Output power 0.5 − √(R(1−R)) cos(2π delay/λ) in W | Maximum discrepancy below 10⁻¹⁴ W | Below 10⁻¹¹ W in every trial |
 
 The focal comparison is a small-angle check. The plate reference uses rounded silica indices and the incident grid's actual centroid. The interferometer checks each sampled configuration. The tests separately check input covariance, invalid builds and detector units. These checks do not establish calibration or a manufacturing yield.
+
+## Operating conditions
+
+Run `uv run --locked python benchmarks/environment.py` offline. The requests record source URLs and the SHA-256 digests of the PDFs used for transcription. The numerical controls run in CI. The measured residuals are published for inspection without fitted acceptance thresholds.
+
+### Independent index changes
+
+[Waxler and Cleek, NBS (1971), Tables 1–2](https://nvlpubs.nist.gov/nistpubs/jres/75A/jresv75An4p279_A1b.pdf#page=2) report fused silica indices relative to air at 20 °C. Table 1 contains smoothed values. At 587.6 nm the [example](../examples/studies/silica.json) interpolates three of these at +20, −80 and −180 °C with a quadratic. From +18 to −160 °C it predicts Δn = −0.001201856. Table 2 gives −0.00118 from Austin and Pierce and −0.0011 from Rinne. The respective residuals are −0.000021856 and −0.000101856. The RMSE of 0.00007366 compares with 0.00050701 for the same model linearized at +18 °C. These are two laboratories at one wavelength and one interval. The specimens and techniques may differ. The comparison uses changes alone.
+
+### Expansion reference
+
+The [NIST SRM 736 certificate](https://tsapps.nist.gov/srmext/certificates/archives/736.pdf#page=1) gives a fitted expansion curve for copper. Use 293 K as the reference and the local derivative 16.64 ppm/K. On seven other temperatures from 240 to 400 K, constant expansivity yields RMSE 20.74 ppm and a worst error of 50.52 ppm at 400 K. These points share the same fitted certificate. The 6 ppm scatter cited for the original fit is distinct from individual reading uncertainties. Only the length of the coupon is evaluated. No optical properties of copper are inferred.
+
+### Cantilever under a tip load
+
+[Carter and Siahpush, JUASAL (2018), pp. 89–94](https://www.utahacademy.org/wp-content/uploads/2019/03/JUASAL-2018-full-text-final.pdf#page=92) report mean deflections. Inputs use Tables 1–3 as printed, including width b, thickness h, free length L and modulus E. With I = bh³/12 and force = mass × 9.81 m/s², the model uses FL³/(3EI) and slope FL²/(2EI) in consistent units.
+
+| Specimen | Predicted mm | Measured mm | Difference mm |
+|---|---:|---:|---:|
+| Aluminum | 10.87 | 12.70 | −1.83 |
+| Copper | 10.96 | 12.70 | −1.74 |
+| Brass | 4.21 | 12.70 | −8.49 |
+| Steel | Outside slope guard | 13.46 | — |
+
+The printed inputs do not reproduce the paper's Table 4. For example, brass has a listed width of 47 mm. Steel has a listed width of 2.6 mm and would exceed the 0.07 rad small-angle guard. This guard is a modeling choice. Confirm dimensions and fixture conditions before interpreting residuals or calibrating stiffness. No dimensions were adjusted to force agreement.
+
+### Time integration control
+
+The [scan](../examples/transient.json) has a pulse of duration 8 ms followed by 4 ms of darkness at τ = 2 ms. The exact final response to the unit input is (1 − exp(−4)) exp(−2) W. The response integral plus the remaining tail equals 8 mJ. For the unit linear ramp with τ = 1 s the exact final response is exp(−1) W. Each doubling from 4 to 32 midpoint samples reduces the absolute error approximately fourfold, to 0.00005144 W. This control is analytic. It does not validate any particular sensor.

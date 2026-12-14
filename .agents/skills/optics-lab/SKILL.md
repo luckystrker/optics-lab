@@ -1,6 +1,6 @@
 ---
 name: optics-lab
-description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, hybrid ray-wave transport, spectral scenes, detector quantum efficiency, manufacturing tolerances, 3D optical assemblies, aspheres, cemented lenses, rough refraction, interferometers, detector images, stray light, neutral masks, paraxial focus, spectral photometry, beam extinction, absorption, volume emission, multiple scattering, rough dielectric BRDF, partial spatial coherence, time-resolved transmission, diffraction, PSF, MTF, complex fields, Jones polarization, thin-film coatings, complex indices or polychromatic focus. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
+description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, hybrid ray-wave transport, spectral scenes, detector quantum efficiency, thermal expansion, cantilever deflection, moving exposures, detector response, measured residuals, manufacturing tolerances, 3D optical assemblies, aspheres, cemented lenses, rough refraction, interferometers, detector images, stray light, neutral masks, paraxial focus, spectral photometry, beam extinction, absorption, volume emission, multiple scattering, rough dielectric BRDF, partial spatial coherence, time-resolved transmission, diffraction, PSF, MTF, complex fields, Jones polarization, thin-film coatings, complex indices or polychromatic focus. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
 ---
 
 # Optics Lab
@@ -21,6 +21,9 @@ Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository ro
 - [Hybrid transport](references/hybrid.md) for a thick lens exit pupil and conversion of fields to packets.
 - [Spectral scenes](references/spectral-scene.md) for source spectra, dispersion, sensor current and XYZ maps.
 - [Manufacturing tolerances](references/tolerances.md) for correlations, sensitivities and pass rates.
+- [Thermomechanical scenes](references/mechanics.md) for temperature, supports, load and rigid poses.
+- [Moving exposures](references/transient.md) for time samples, modulation and sensor lag.
+- [Measurement checks](references/measurements.md) for held-out residuals, provenance and uncertainty.
 - [Lenses](references/lenses.md) for signed sag profiles, cemented interfaces, stops and geometric versus wave focus.
 - [Focus and spectra](references/sampling.md) for pupil quadrature, frequencies and photometric units.
 - [Extinction and exposure](references/medium.md) for path loss, pulse integration and missing time.

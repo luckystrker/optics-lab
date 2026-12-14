@@ -19,6 +19,8 @@ from . import (
     films,
     hybrid,
     imaging,
+    measurements,
+    mechanics,
     medium,
     photometry,
     polarization,
@@ -27,6 +29,7 @@ from . import (
     scene3d,
     spectral,
     tolerances,
+    transient,
     transport,
     volume,
     wave,
@@ -1047,13 +1050,18 @@ class Variation(Model):
     distribution: Literal["normal", "uniform"] = "normal"
 
 
+Label = Annotated[str, Field(min_length=1)]
+Temperature = Annotated[StrictFloat, Field(ge=-273.15)]
+SceneModel = Annotated[
+    Scene3D | WaveScene | Hybrid | SpectralScene, Field(discriminator="operation")
+]
+
+
 class Tolerances(Model):
     """Estimate manufacturing variation with paired sensitivities and replicated packet noise."""
 
     operation: Literal["tolerances"]
-    scene: Annotated[
-        Scene3D | WaveScene | Hybrid | SpectralScene, Field(discriminator="operation")
-    ]
+    scene: SceneModel
     variables: Annotated[list[Variation], Field(min_length=1, max_length=32)]
     correlation: list[list[StrictFloat]] | None = None
     samples: Annotated[int, Field(strict=True, ge=2, le=4096)] = 32
@@ -1090,6 +1098,130 @@ class Tolerances(Model):
         return tolerances.solve(self)
 
 
+class MaterialDrift(Model):
+    component: Label
+    cte_ppm_k: StrictFloat = 0
+    dn_per_k: list[StrictFloat] = Field(default_factory=list)
+    d2n_per_k2: list[StrictFloat] = Field(default_factory=list)
+
+
+class Cantilever(Model):
+    length_mm: Positive
+    axis: Vector
+    load_direction: Vector
+    young_gpa: Positive
+    inertia_mm4: Positive
+
+
+class Mount(Model):
+    name: Label
+    members: Annotated[list[Label], Field(min_length=1)]
+    pivot_mm: Vector
+    axis: Vector = [0, 0, 1]
+    cte_ppm_k: StrictFloat = 0
+    cantilever: Cantilever | None = None
+
+
+class Assembly(Model):
+    scene: SceneModel
+    reference_c: Temperature = 20
+    materials: list[MaterialDrift] = Field(default_factory=list)
+    mounts: list[Mount] = Field(default_factory=list)
+
+
+class Pose(Model):
+    shift_mm: Vector = [0, 0, 0]
+    angle_deg: StrictFloat = 0
+    force_n: StrictFloat = 0
+
+
+class State(Model):
+    temperature_c: Temperature
+    poses: dict[Label, Pose] = Field(default_factory=dict)
+
+
+class Thermomechanical(Model):
+    """Apply thermal expansion, index drift and mechanical loading to an optical assembly."""
+
+    operation: Literal["thermomechanical"]
+    assembly: Assembly
+    state: State
+
+    @model_validator(mode="after")
+    def check(self):
+        mechanics.deform(self.assembly, self.state)
+        return self
+
+    def solve(self):
+        scene, report = mechanics.deform(self.assembly, self.state)
+        return dict(deformation=report, scene=scene.model_dump(), optical=scene.solve())
+
+
+class Interval(Model):
+    duration_s: Positive
+    start: State
+    end: State | None = None
+    gain_start: Nonnegative = 1
+    gain_end: Nonnegative | None = None
+    steps: Annotated[int, Field(strict=True, ge=1, le=4096)] = 1
+
+
+class Transient(Model):
+    """Integrate a moving, thermally loaded assembly and a causal pixel response."""
+
+    operation: Literal["transient"]
+    assembly: Assembly
+    intervals: Annotated[list[Interval], Field(min_length=1, max_length=512)]
+    response_s: Nonnegative = 0
+    save_frames: StrictBool = False
+
+    @model_validator(mode="after")
+    def check(self):
+        transient.validate(self)
+        return self
+
+    def solve(self):
+        return transient.solve(self)
+
+
+class Dataset(Model):
+    citation: Label
+    source: Label
+    license: Label
+    calibration: Label
+    uncertainty: Label
+    sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")] | None = None
+
+
+class Reading(Model):
+    label: Label
+    state: State
+    measured: StrictFloat
+    standard_uncertainty: Positive | None = None
+    split: Literal["calibration", "held_out"] = "held_out"
+
+
+class MeasurementCheck(Model):
+    """Compare model predictions with labeled measurements and report held-out residuals."""
+
+    operation: Literal["measurement_check"]
+    assembly: Assembly
+    dataset: Dataset
+    observable: Literal["index_change", "length_change_ppm", "tip_mm", "detector_w"]
+    target: Label
+    index: Annotated[int, Field(strict=True, ge=0)] = 0
+    readings: Annotated[list[Reading], Field(min_length=1, max_length=1024)]
+    max_abs_error: Nonnegative | None = None
+
+    @model_validator(mode="after")
+    def check(self):
+        measurements.validate(self)
+        return self
+
+    def solve(self):
+        return measurements.solve(self)
+
+
 Request = Annotated[
     Interface
     | Mirror
@@ -1113,7 +1245,10 @@ Request = Annotated[
     | WaveScene
     | Hybrid
     | SpectralScene
-    | Tolerances,
+    | Tolerances
+    | Thermomechanical
+    | Transient
+    | MeasurementCheck,
     Field(discriminator="operation"),
 ]
 ADAPTER = TypeAdapter(Request)
@@ -1143,6 +1278,9 @@ OPERATIONS = {
         Hybrid,
         SpectralScene,
         Tolerances,
+        Thermomechanical,
+        Transient,
+        MeasurementCheck,
     )
 }
 

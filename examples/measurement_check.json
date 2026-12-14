@@ -1,0 +1,34 @@
+{
+  "operation":"measurement_check",
+  "dataset":{
+    "citation":"NIST SRM 736 Copper, 1990 revision, pp. 1 and 3. Selected fitted values relative to 293 K.",
+    "source":"https://tsapps.nist.gov/srmext/certificates/archives/736.pdf",
+    "sha256":"4a76360a7bde1f58a53d38c6e2af7bfe8bda80a53c624e4913020666d7961bd3",
+    "license":"US government reference, numerical facts only",
+    "calibration":"Expansivity at 293 K fixed at 16.64 ppm/K. Remaining temperatures are from the same fitted certificate.",
+    "uncertainty":"The reported 6 ppm standard deviation against the fit is not a per-row standard uncertainty."
+  },
+  "assembly":{
+    "reference_c":19.85,
+    "scene":{
+      "operation":"scene3d","wavelength_nm":550,"paths":16,
+      "beams":[{"name":"probe","center_mm":[0,0,0],"normal":[0,0,1],"power_w":1}],
+      "elements":[
+        {"kind":"block","name":"coupon","center_mm":[0,0,40],"normal":[0,0,1],"size_mm":[6.4,6.4,51]},
+        {"kind":"detector","name":"screen","center_mm":[0,0,100],"normal":[0,0,1],"size_mm":[1,1],"pixels_xy":[1,1]}
+      ]
+    },
+    "materials":[{"component":"coupon","cte_ppm_k":16.64}]
+  },
+  "target":"coupon","observable":"length_change_ppm","index":2,
+  "readings":[
+    {"label":"240 K","measured":-865,"state":{"temperature_c":-33.15}},
+    {"label":"260 K","measured":-543,"state":{"temperature_c":-13.15}},
+    {"label":"280 K","measured":-215,"state":{"temperature_c":6.85}},
+    {"label":"293 K","measured":0,"state":{"temperature_c":19.85},"split":"calibration"},
+    {"label":"300 K","measured":117,"state":{"temperature_c":26.85}},
+    {"label":"320 K","measured":453,"state":{"temperature_c":46.85}},
+    {"label":"340 K","measured":793,"state":{"temperature_c":66.85}},
+    {"label":"400 K","measured":1831,"state":{"temperature_c":126.85}}
+  ]
+}

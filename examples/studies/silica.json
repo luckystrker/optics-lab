@@ -1,0 +1,28 @@
+{
+  "operation":"measurement_check",
+  "dataset":{
+    "citation":"Waxler and Cleek (1971), NBS 75A, pp. 280-281, Tables 1 and 2, 587.6 nm.",
+    "source":"https://nvlpubs.nist.gov/nistpubs/jres/75A/jresv75An4p279_A1b.pdf",
+    "sha256":"d8ba8fd24b2fa2126231d39b1a9473f48ba343a6ce35b4c78be986865485cd84",
+    "license":"US government publication, numerical facts only",
+    "calibration":"Quadratic interpolant through fitted n at +20, -80 and -180 C (1.45846, 1.45767, 1.45716), shifted to +18 C. Other laboratories supply the test changes.",
+    "uncertainty":"The earlier studies have no individual standard uncertainties in Table 2. Material specimens may differ."
+  },
+  "assembly":{
+    "reference_c":18,
+    "scene":{
+      "operation":"scene3d","wavelength_nm":587.6,"paths":16,
+      "beams":[{"name":"probe","center_mm":[0,0,0],"normal":[0,0,1],"power_w":1}],
+      "elements":[
+        {"kind":"block","name":"plate","center_mm":[0,0,5],"normal":[0,0,1],"size_mm":[5,5,3],"n":1.458441456},
+        {"kind":"detector","name":"screen","center_mm":[0,0,10],"normal":[0,0,1],"size_mm":[1,1],"pixels_xy":[1,1]}
+      ]
+    },
+    "materials":[{"component":"plate","dn_per_k":[9.244e-6],"d2n_per_k2":[2.8e-8]}]
+  },
+  "observable":"index_change","target":"plate",
+  "readings":[
+    {"label":"Austin and Pierce","measured":-0.00118,"state":{"temperature_c":-160}},
+    {"label":"Rinne","measured":-0.0011,"state":{"temperature_c":-160}}
+  ]
+}

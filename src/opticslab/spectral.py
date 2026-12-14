@@ -67,12 +67,12 @@ def _sources(model):
     ]
 
 
-def _parameter(series, w):
-    if series.kind == "silica":
+def parameter(kind, values, w):
+    if kind == "silica":
         return np.array([films.silica(nm) for nm in w])
-    if len(series.values) != len(w):
+    if len(values) != len(w):
         raise ValueError("Spectral parameter length does not match wavelength count")
-    return np.array(series.values)
+    return np.array(values)
 
 
 def bands(job):
@@ -98,7 +98,7 @@ def bands(job):
             )
     if len({tuple(s.path) for s in job.dispersion}) != len(job.dispersion):
         raise ValueError("Duplicate spectral parameter")
-    table = [_parameter(s, w) for s in job.dispersion]
+    table = [parameter(s.kind, getattr(s, "values", None), w) for s in job.dispersion]
     if cost(job) > 2**27:
         raise ValueError("Split the spectral calculation into smaller batches")
     pixels = sum(np.prod(obj.pixels_xy) for obj in screens(base).values())
@@ -167,7 +167,7 @@ def bands(job):
         yield band if active else None
 
 
-def _budget(result):
+def power_budget(result):
     if "power_w" in result:
         return result["power_w"]
     return dict(
@@ -205,7 +205,7 @@ def solve(job):
         samples.append(row)
         launched += row["launched_w"]
         if result:
-            for key, amount in _budget(result).items():
+            for key, amount in power_budget(result).items():
                 totals[key] = totals.get(key, 0.0) + amount
         for name, obj in sensors.items():
             irradiance = (

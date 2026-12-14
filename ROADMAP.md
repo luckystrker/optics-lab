@@ -13,15 +13,15 @@ Optics Lab is a general-purpose simulation toolkit. A model is available when it
 | Media | Unscattered radiance, passive exposures, scattering and emission in slabs and finite refractive volumes | Add heterogeneous densities and measured scattering kernels. Check escape and boundary losses against independent transport solutions. |
 | Wave optics | Direct thick lens pupil reconstruction, scalar angular spectrum, coherent 3D port networks, paraxial Fourier imaging and partial spatial coherence | Quantify aliasing with an independent diffraction integral. Add temporal coherence with delay and bandwidth controls. |
 | Materials and polarization | Jones elements, coherent stacks, complex indices, multiple reflections and individual layer losses. GGX reflection and rough dielectric transmission with repeated microfacet encounters | Mixed coherent and incoherent layers, depolarization and measured scattering. Compare independent reflectance spectra. |
-| Time | Finite exposure bounds for a constant probe | Time-varying input, moving geometry, detector integration and impulse response. Check step and impulse limits, order of events and convergence in time. |
-| Thermal and mechanical effects | Planned | Thermal expansion and rigid mounts. Verify uniform heating, zero-load recovery and frame invariance. |
+| Time | Moving quasi-static scenes, source gain ramps, pixel exposure, QE charge, first-order detector lag and fixed-probe bounds | Measure a detector impulse response. Add flight-time transport, adaptive sampling near visibility events and shutter timing. |
+| Thermal and mechanical effects | Uniform free expansion, index drift, rigid mounts and static end-loaded cantilevers | Resolve experimental geometry discrepancies. Add nonuniform temperature, measured mount compliance, elastic surface distortion and dynamic loads. |
 | Tolerances | Seeded correlated Gaussian and independent uniform errors, paired sensitivities, repeat noise, pass bounds | Compare joint specifications against measured lot distributions and assembly covariance. Add rigid group perturbations and calibration uncertainty. |
 
 ## Next integration checkpoints
 
 1. Extend [coated pupils](benchmarks/README.md#coated-pupil) to calibrated aberration maps. Compare with clear and phase-only controls.
 2. Validate [interferometers, lenses and rough boundaries](benchmarks/README.md#assemblies) against measured data. Compare the [reconstructed pupil](benchmarks/README.md#coupled-studies) against measured through-focus PSFs and finite-thickness diffraction.
-3. Add a reusable validation report with model version, dataset license, calibrated inputs, held-out rows, uncertainty and residuals. Keep examples independent of private downstream fixtures.
+3. Extend [measurement checks](benchmarks/README.md#operating-conditions) to measured detector transients and deformed wavefronts. Account for covariance, packet noise and uncertainty of fitted parameters.
 
 ## Verification
 

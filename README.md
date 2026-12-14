@@ -34,6 +34,9 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [hybrid](examples/hybrid.json) | Named wave detector, optional FFT window and downstream 3D assembly | Direction cosines, power at the handoff, packet images and a joint energy ledger |
 | [spectral_scene](examples/spectral_scene.json) | Wave, packet or hybrid system, spectra, material curves, optional observer and QE | Integrated irradiance, optional spectral cube, XYZ, flux and sensor currents |
 | [tolerances](examples/tolerances.json) | Optical scene, variation distributions, correlations and acceptance limits | Paired sensitivities, trial outcomes, process and sampling spread, pass rate bounds |
+| [thermomechanical](examples/thermomechanical.json) | Assembly, uniform temperature, rigid mounts and cantilever loads | Transformed scene, deformation and optical prediction |
+| [transient](examples/transient.json) | Motion, temperature, gain intervals and response time | Frame powers, pixel energies, charge and detector response |
+| [measurement_check](examples/measurement_check.json) | Labeled observations, provenance and operating conditions | Residuals, bias, RMSE and optional acceptance test on held-out rows |
 | [mask](examples/mask.json) | Background and target in linear RGB | Maximum neutral transmission, required addition and excess |
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
 | [spectrum](examples/spectrum.json) | Wavelengths, spectral radiance and observer weights | XYZ, luminance and chromaticity |
@@ -151,6 +154,23 @@ uv run --locked python benchmarks/studies.py
 [Hybrid transport](.agents/skills/optics-lab/references/hybrid.md) can start with refracted rays through a centered thick lens and reconstruct a scalar pupil before focus. A wave detector can also launch unpolarized packets by sampling its angular spectrum. Coherence ends at this handoff. Compare window widths and sampling refinements before inferring angular resolution.
 
 The [combined example](examples/studies/production.json) sends nine lines through a periodic field ramp and tilted glass plate onto a detector with 10 µm pixels. A [spectral request](.agents/skills/optics-lab/references/spectral-scene.md) evaluates each wavelength separately. A [tolerance study](.agents/skills/optics-lab/references/tolerances.md) varies plate thickness and sensor position, measuring collected power in ten columns. The 5 mW limit and both standard deviations are synthetic. The small example exercises the workflow. Use more samples and independent measurements for process estimates. See [verification](benchmarks/README.md#coupled-studies).
+
+## Operating conditions and measurements
+
+```sh
+uv run --locked optics-lab run examples/thermomechanical.json --out runs/loaded
+uv run --locked optics-lab run examples/transient.json --out runs/scan
+uv run --locked optics-lab run examples/measurement_check.json --out runs/expansion
+uv run --locked optics-lab run examples/studies/silica.json --out runs/silica
+uv run --locked python benchmarks/environment.py
+```
+
+[Mounts and materials](.agents/skills/optics-lab/references/mechanics.md) act on packet, wave, hybrid and spectral assemblies. A 40 K rise expands the example's 50 mm support spacing by 40 µm. A transverse force of 1 N adds 38.1 µm of cantilever tip displacement and 1.43 mrad of tilt. The inputs describe a synthetic fixture. The calculation assumes prescribed uniform temperature, free expansion and small elastic deflection.
+
+[Moving exposures](.agents/skills/optics-lab/references/transient.md) integrate quasi-static optical snapshots and a first-order response. The scan deposits 1 mJ in each of eight pixels before four milliseconds of darkness. Check the remaining response tail and refine the time grid. This method neglects light travel time, mechanical dynamics and changing temperatures within a part.
+
+[Measurement checks](.agents/skills/optics-lab/references/measurements.md) retain source details, calibration labels and individual residuals. The [environment benchmark](benchmarks/README.md#operating-conditions) includes interlaboratory index changes, certified thermal expansion and measured beam deflection. Some experimental residuals are large. Passing the software tests does not establish accuracy on a new assembly.
+
 
 
 ### Sampled fields
