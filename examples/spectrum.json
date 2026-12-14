@@ -1,0 +1,6 @@
+{
+  "operation": "spectrum",
+  "wavelength_nm": [554, 555, 556],
+  "radiance_w_m2_sr_nm": [0, 1, 0],
+  "cmf_xyz": [[0, 0, 0], [0.5, 1, 0], [0, 0, 0]]
+}

@@ -1,0 +1,6 @@
+{
+  "operation": "aperture",
+  "observer_mm": [0, 0, 80],
+  "size_mm": [12, 8],
+  "points_mm": [[0, 0, 40], [3, 0, 40], [4, 0, 40]]
+}

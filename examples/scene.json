@@ -1,0 +1,22 @@
+{
+  "operation": "scene",
+  "origin_mm": [0, -10, 0],
+  "toward_light": [-1, -2, 1],
+  "directions": [[0, 1, 0], [0.4, 1, 0], [0, 1, 1]],
+  "surfaces": [
+    {
+      "name": "sphere",
+      "low_mm": [-3, -3, -3],
+      "high_mm": [3, 3, 3],
+      "center_mm": [0, 0, 0],
+      "radii_mm": [2, 2, 2],
+      "color": [0.3, 0.6, 0.9]
+    },
+    {
+      "name": "wall",
+      "low_mm": [-8, 5, -4],
+      "high_mm": [8, 6, 4],
+      "color": [0.7, 0.7, 0.7]
+    }
+  ]
+}

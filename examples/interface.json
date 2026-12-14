@@ -1,0 +1,6 @@
+{
+  "operation": "interface",
+  "n_in": 1.5,
+  "n_out": 1.0,
+  "angles_deg": [0, 20, 40, 45, 70]
+}

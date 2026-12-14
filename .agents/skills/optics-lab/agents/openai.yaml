@@ -1,0 +1,4 @@
+interface:
+  display_name: "Optics Lab"
+  short_description: "Run and check optical simulations with JSON"
+  default_prompt: "Use $optics-lab to model a dielectric interface and check the result against a limiting case."

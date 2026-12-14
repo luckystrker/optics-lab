@@ -1,0 +1,22 @@
+---
+name: optics-lab
+description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, neutral masks, paraxial focus or spectral photometry. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
+---
+
+# Optics Lab
+
+Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository root. Discover available models with `list`. Inspect `schema <operation>` for the one you need.
+
+1. State the observable and choose a control with a known outcome. Keep physical inputs distinct from assumptions. Ask for missing information only when it changes the requested result.
+2. Load the relevant guide below and build one JSON object. Preserve units in field names. The CLI accepts a file or stdin.
+3. Run `validate` before an expensive sweep. Use `run` with a fresh `--out` directory when you need replayable artifacts. Inspect stderr on exit 2.
+4. Report the result with units, control, model limits and any unresolved inputs. For repeatability include the normalized input hash or a path to the saved request.
+
+## Read on demand
+
+- [Interfaces, mirrors and apertures](references/rays.md) for signs, propagation branches and boundary cases.
+- [Scenes and masks](references/scenes.md) for hits, shadows and relative RGB.
+- [Focus and spectra](references/sampling.md) for pupil quadrature, frequencies and photometric units.
+- [Replays and verification](references/verification.md) for multiple runs, failures, numerical checks or Lean.
+
+The lab computes idealized models. A favorable simulation alone cannot establish measured performance.

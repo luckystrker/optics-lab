@@ -1,0 +1,7 @@
+{
+  "operation": "focus",
+  "distance_mm": 400,
+  "pupil_mm": 3,
+  "focus_dpt": [1.5, 2, 2.5, 3, 3.5],
+  "cycles_per_mrad": [0, 0.2, 0.4]
+}
