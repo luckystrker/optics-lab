@@ -1,6 +1,6 @@
 # Optics Lab
 
-A Python lab for rays, scalar wave optics, polarization and spectral photometry. Send a JSON request, get a numerical result, and replay the same inputs from a terminal, notebook or coding agent.
+A Python lab for rays, scalar wave optics, polarization, scattering and spectral photometry. Send a JSON request, get a numerical result, and replay the same inputs from a terminal, notebook or coding agent.
 
 [Roadmap](ROADMAP.md) · [Verification benchmarks](benchmarks/README.md) · [Agent skill](.agents/skills/optics-lab/SKILL.md)
 
@@ -33,6 +33,10 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
 | [spectrum](examples/spectrum.json) | Wavelengths, spectral radiance and observer weights | XYZ, luminance and chromaticity |
 | [extinction](examples/extinction.json) | Uniform coefficient in m⁻¹ and path lengths in mm | Direct-beam fraction removed |
+| [uniform_path](examples/uniform_path.json) | Absorption, scattering, incident radiance and directional emission | Unscattered radiance from each source along a path |
+| [slab](examples/slab.json) | Thickness, absorption, scattering, anisotropy, beam and isotropic emission | Multiple scattering, face fluxes, absorption, unresolved paths and sampling errors |
+| [rough](examples/rough.json) | Dielectric indices, GGX slope parameter, incidence and views | Single-reflection BRDF and hemispherical reflectance |
+| [coherence](examples/coherence.json) | Scalar fields, coefficient correlations and propagation plane | Mean intensity, sampling pitch and squared norms |
 | [propagate](examples/propagate.json) | Complex field, pitch, wavelength, distance and padding | Forward field, evanescent content, squared norms and axial flux |
 | [diffraction](examples/diffraction.json) | Complex pupil, pitch, wavelength and focal length | Intensity PSF, incoherent MTF, physical sampling and Parseval ratio |
 | [polarization](examples/polarization.json) | Jones vector and sequence of optical elements | Jones and Stokes states, reflected and transmitted branches |
@@ -114,6 +118,31 @@ for channel in (s, p):
     assert abs(channel.R + channel.T + sum(channel.absorption_by_layer) - 1) < 1e-12
 ```
 
+### Scattering and partial coherence
+
+Run four synthetic examples and their [numerical controls](benchmarks/README.md#scattering-and-partial-coherence).
+
+```sh
+uv run --locked optics-lab run examples/uniform_path.json
+uv run --locked optics-lab run examples/slab.json
+uv run --locked optics-lab run examples/rough.json
+uv run --locked optics-lab run examples/coherence.json
+uv run --locked python benchmarks/scattering.py
+```
+
+The [volume guide](.agents/skills/optics-lab/references/volume.md) distinguishes a single unscattered ray from flux through a slab. In the example slab, the direct beam contributes 16.53% of incident power. Including scattered light raises the total through the back to about 53.6%. Internal emission has its own budget.
+
+```python
+from opticslab.volume import slab
+
+result = slab(10, absorption_per_m=30, scattering_per_m=150, g=0.6, seed=0)
+beam = result["incident"]
+assert sum(beam["counts"].values()) == 65536
+print(beam["fraction"], beam["fraction_wilson95"])
+```
+
+The [rough surface example](.agents/skills/optics-lab/references/rough.md) uses outward source and viewing directions. The [coherence example](.agents/skills/optics-lab/references/coherence.md) predicts fringe visibility from two correlated pinholes. The Python entry points are `volume.uniform_path`, `volume.slab`, `rough.brdf`, `rough.reflectance` and `coherence.propagate` under `opticslab`.
+
 ### Coding agents
 
 The repository includes an [Optics Lab skill](.agents/skills/optics-lab/SKILL.md) with task-specific references and [agent instructions](AGENTS.md). In a compatible agent, open the repository and try this prompt.
@@ -128,6 +157,8 @@ For use outside the checkout, copy the complete `.agents/skills/optics-lab` dire
 - The single-interface operation is lossless and isotropic. T and R describe power. A neutral mask computes a per-ray bound. Combining independent per-ray solutions into a single optical system needs further checks.
 - The geometric eye and wave pupil share a paraxial focus convention. Coated zones assume normal incidence in air. The model omits visual adaptation.
 - Coherent film stacks allow passive complex indices and real exterior media. Each layer is uniform, smooth and isotropic. The incidence angle can vary across cases. No rough-surface scattering is included.
+- Volume transport assumes a steady homogeneous slab with open faces. Rough dielectric reflection models one microfacet bounce. These are separate calculations. Scene shading and coherent films do not automatically include either effect.
+- Partial spatial coherence uses scalar fields at one frequency. The user supplies their statistical correlations.
 - Scalar propagation assumes parallel planes in a homogeneous medium. Focal-plane diffraction is paraxial. Jones chains use a single fully polarized input and aligned incidence planes. The models omit polarization mixing in propagation and depolarizing materials.
 - Spectral radiance is in W/(m² sr nm). Supply the matching observer functions on the same nanometre grid. The example uses synthetic weights for a unit test. Absolute photometry requires calibrated input. No third-party spectral datasets are bundled.
 

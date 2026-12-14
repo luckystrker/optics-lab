@@ -90,6 +90,12 @@ class Diffraction:
         return abs(self.otf)
 
 
+def _focal_intensity(a):
+    """Unnormalized mean-square samples of one coherent mode."""
+    amplitude = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(a), norm="ortho"))
+    return abs(amplitude) ** 2
+
+
 def diffraction(pupil, pitch_um, wavelength_nm, focal_mm, *, padding=2):
     """Paraxial focal-plane intensity PSF and incoherent optical transfer.
 
@@ -103,8 +109,7 @@ def diffraction(pupil, pitch_um, wavelength_nm, focal_mm, *, padding=2):
     power = np.sum(abs(a) ** 2)
     if power <= 0 or not np.isfinite(power):
         raise ValueError("Expected finite nonzero pupil energy")
-    amplitude = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(a), norm="ortho"))
-    intensity = abs(amplitude) ** 2
+    intensity = _focal_intensity(a)
     total = intensity.sum()
     psf = intensity / total
     otf = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(psf)))

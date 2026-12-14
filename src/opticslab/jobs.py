@@ -12,7 +12,19 @@ from pydantic import (
     model_validator,
 )
 
-from . import eye, films, imaging, medium, photometry, polarization, transport, wave
+from . import (
+    coherence,
+    eye,
+    films,
+    imaging,
+    medium,
+    photometry,
+    polarization,
+    rough,
+    transport,
+    volume,
+    wave,
+)
 from .interface import boundary, reflect
 from .scene import Solid, unit
 
@@ -278,15 +290,15 @@ Row = Annotated[list[StrictFloat], Field(min_length=2)]
 Grid = Annotated[list[Row], Field(min_length=2)]
 
 
-class ComplexGrid(Model):
-    pitch_um: Positive
-    wavelength_nm: Positive = Field(description="Wavelength in the propagation medium")
+class FieldGrid(Model):
     field_real: Grid
     field_imag: Grid | None = None
-    padding: Annotated[int, Field(strict=True, ge=1)] = 1
+
+    def shape(self):
+        return len(self.field_real), len(self.field_real[0])
 
     @model_validator(mode="after")
-    def check_grid(self):
+    def rectangular(self):
         ny, nx = len(self.field_real), len(self.field_real[0])
         for grid in (self.field_real, self.field_imag):
             if grid is not None and (
@@ -295,10 +307,6 @@ class ComplexGrid(Model):
                 raise ValueError(
                     "Both field components must have the same rectangular shape"
                 )
-        if ny * nx * self.padding**2 > 1024**2:
-            raise ValueError(
-                "JSON grid exceeds 2^20 padded samples. Use the wave Python API."
-            )
         return self
 
     def samples(self):
@@ -306,6 +314,21 @@ class ComplexGrid(Model):
         if self.field_imag is not None:
             samples.imag = self.field_imag
         return samples
+
+
+class ComplexGrid(FieldGrid):
+    pitch_um: Positive
+    wavelength_nm: Positive = Field(description="Wavelength in the propagation medium")
+    padding: Annotated[int, Field(strict=True, ge=1)] = 1
+
+    @model_validator(mode="after")
+    def check_grid(self):
+        ny, nx = self.shape()
+        if ny * nx * self.padding**2 > 1024**2:
+            raise ValueError(
+                "JSON grid exceeds 2^20 padded samples. Use the wave Python API."
+            )
+        return self
 
 
 class Propagate(ComplexGrid):
@@ -580,6 +603,144 @@ class WaveFocus(Model):
         )
 
 
+class UniformPath(Model):
+    """Unscattered radiance along one homogeneous absorbing and emitting path."""
+
+    operation: Literal["uniform_path"]
+    length_mm: Nonnegative
+    absorption_per_m: Nonnegative
+    scattering_per_m: Nonnegative = 0
+    incident_w_m2_sr: Nonnegative
+    emission_w_m3_sr: Nonnegative
+
+    def solve(self):
+        return volume.uniform_path(**self.model_dump(exclude={"operation"}))
+
+
+class Slab(Model):
+    """Multiple scattering, absorption and emission through two open parallel faces."""
+
+    operation: Literal["slab"]
+    thickness_mm: Nonnegative
+    absorption_per_m: Nonnegative
+    scattering_per_m: Nonnegative
+    g: Annotated[StrictFloat, Field(gt=-1, lt=1)] = Field(
+        0.0, description="Mean deflection cosine, positive for forward scattering"
+    )
+    incident_w_m2: Nonnegative = Field(1.0, description="Beam power per unit face area")
+    cosine_in: Annotated[StrictFloat, Field(gt=0, le=1)] = 1.0
+    emission_w_m3: Nonnegative = Field(
+        0.0, description="Uniform isotropic emission integrated over 4π sr"
+    )
+    paths: Annotated[int, Field(strict=True, ge=2, le=2**20)] = 65536
+    max_scatter: Annotated[int, Field(strict=True, ge=0, le=4096)] = 256
+    bins: Annotated[int, Field(strict=True, ge=1, le=256)] = 10
+    seed: Annotated[int, Field(strict=True, ge=0)] = 0
+
+    @model_validator(mode="after")
+    def check_work(self):
+        if self.paths * (self.max_scatter + 1) > 2**27:
+            raise ValueError("Split the slab run across independent seeds")
+        return self
+
+    def solve(self):
+        return volume.slab(**self.model_dump(exclude={"operation"}))
+
+
+PolarAngle = Annotated[StrictFloat, Field(ge=0, lt=90)]
+
+
+class View(Model):
+    theta_deg: PolarAngle
+    phi_deg: StrictFloat
+
+
+class Rough(Model):
+    """Single-bounce GGX dielectric BRDF and hemispherical reflectance."""
+
+    operation: Literal["rough"]
+    n_in: Positive
+    n_out: Positive
+    alpha: Annotated[StrictFloat, Field(gt=0, le=1)]
+    incidence_deg: PolarAngle
+    views: Annotated[list[View], Field(min_length=1)]
+    samples: Annotated[int, Field(strict=True, ge=8, le=512)] = 128
+
+    def solve(self):
+        wi = rough.direction(self.incidence_deg)
+        wo = [rough.direction(v.theta_deg, v.phi_deg) for v in self.views]
+        params = self.alpha, self.n_in, self.n_out
+
+        def integral(n):
+            return rough.reflectance(self.incidence_deg, *params, samples=n)
+
+        r = integral(self.samples)
+        return dict(
+            brdf_per_sr=rough.brdf(wi, wo, *params).tolist(),
+            reflectance=r,
+            refinement_delta=abs(r - integral(self.samples // 2)),
+        )
+
+
+class Coherence(Model):
+    """Mean intensity of partially coherent scalar fields on one common grid."""
+
+    operation: Literal["coherence"]
+    fields: Annotated[list[FieldGrid], Field(min_length=2, max_length=64)]
+    covariance_real: Grid
+    covariance_imag: Grid | None = None
+    pitch_um: Positive
+    wavelength_nm: Positive
+    padding: Annotated[int, Field(strict=True, ge=1)] = 2
+    distance_mm: Nonnegative | None = None
+    focal_mm: Positive | None = None
+
+    def covariance(self):
+        c = np.array(self.covariance_real, dtype=complex)
+        if self.covariance_imag is not None:
+            c.imag = self.covariance_imag
+        return c
+
+    @model_validator(mode="after")
+    def check_fields(self):
+        if (self.distance_mm is None) == (self.focal_mm is None):
+            raise ValueError("Supply exactly one of distance_mm and focal_mm")
+        if self.focal_mm is not None and self.padding < 2:
+            raise ValueError("Focal planes need padding >= 2")
+        n = len(self.fields)
+        ny, nx = self.fields[0].shape()
+        if any(f.shape() != (ny, nx) for f in self.fields):
+            raise ValueError("Field shapes must agree")
+        area = ny * nx * self.padding**2
+        if area > 2**20 or area * n > 2**23:
+            raise ValueError("Grid budget exceeded. Use the coherence Python API.")
+        for matrix in (self.covariance_real, self.covariance_imag):
+            if matrix is not None and (
+                len(matrix) != n or any(len(row) != n for row in matrix)
+            ):
+                raise ValueError("Expected square covariance matching the field count")
+        coherence.factor(self.covariance(), n)
+        return self
+
+    def solve(self):
+        out = coherence.propagate(
+            [f.samples() for f in self.fields],
+            self.covariance(),
+            self.pitch_um,
+            self.wavelength_nm,
+            distance_mm=self.distance_mm,
+            focal_mm=self.focal_mm,
+            padding=self.padding,
+        )
+        return dict(
+            intensity=out.intensity.tolist(),
+            pitch_yx_um=list(out.pitch_yx_um),
+            input_norm2=out.input_norm2,
+            output_norm2=out.output_norm2,
+            window_norm2=out.window_norm2,
+        )
+
+
 Request = Annotated[
     Interface
     | Mirror
@@ -594,7 +755,11 @@ Request = Annotated[
     | Diffraction
     | Polarization
     | Coating
-    | WaveFocus,
+    | WaveFocus
+    | UniformPath
+    | Slab
+    | Rough
+    | Coherence,
     Field(discriminator="operation"),
 ]
 ADAPTER = TypeAdapter(Request)
@@ -615,6 +780,10 @@ OPERATIONS = {
         Polarization,
         Coating,
         WaveFocus,
+        UniformPath,
+        Slab,
+        Rough,
+        Coherence,
     )
 }
 

@@ -52,3 +52,34 @@ The independent matched-focus calculation uses an analytic internal-reflection s
 | MTF at 3 cycles/mrad | 0.246033 | 0.245991 |
 
 The largest absolute MTF error for the four sampled frequencies was 0.000335 at 64 samples per side and 0.000043 at 512. The 512-grid check fails if any of the three error families exceeds 0.0005. The thresholds apply to this example. Refining a hard boundary can give nonmonotone errors. These checks do not validate the optical properties of any manufactured film.
+
+## Scattering and partial coherence
+
+Run `uv run --locked python benchmarks/scattering.py`. The inputs below are synthetic. These comparisons check the implementations within their assumed physics. They provide no measured calibration.
+
+### Volume
+
+The [equation of transfer](https://www.pbr-book.org/4ed/Light_Transport_II_Volume_Rendering/The_Equation_of_Transfer) includes extinction, emission and scattering into the ray. We use a normalized [Henyey–Greenstein phase function](https://www.pbr-book.org/4ed/Volume_Scattering/Phase_Functions) with both vectors along propagation. Its denominator contains (1 + g² − 2g cos θ) to the power 3/2. Tests integrate its first three moments and check the inverse sampler separately.
+
+The benchmark layer is 10 mm thick with absorption 30 m⁻¹, scattering 150 m⁻¹ and g = 0.6. Faces are open. The normal incident beam and the integrated isotropic source each supply 1 W/m² in separate calculations. The CLI example uses a weaker internal source at 0.1 W/m². The fractions are independent of these amplitudes.
+
+The deterministic reference integrates the phase function over 128 azimuths. It discretizes the transfer equation on Gauss–Legendre directions, evolves a thin slice by a matrix exponential series and repeatedly doubles its thickness, matching internal forward and backward intensities. It retains separate columns for the direct beam and uniform isotropic source. The maximum change from 24 to 48 ordinates per hemisphere is below 10⁻⁸ in this case. The test allows 10⁻⁵. This check shares the transport law with the stochastic kernel.
+
+| Source and method | Front | Back | Absorbed |
+|---|---:|---:|---:|
+| Beam, discrete ordinates | 0.117031 | 0.535769 | 0.347200 |
+| Beam, sampled | 0.116250 | 0.536455 | 0.347295 |
+| Emission, discrete ordinates | 0.342727 | 0.342727 | 0.314546 |
+| Emission, sampled | 0.343030 | 0.342808 | 0.314163 |
+
+With seed 71 and 400,000 paths per source the largest discrepancy was 1.55 estimated standard errors or less. CI allows five and requires zero unfinished histories for this case. The general CLI reports unfinished histories separately. [Wilson score intervals](https://fingertips.phe.org.uk/static-reports/public-health-technical-guidance/Basic_statistics/Proportions.html) apply to the observed categories before assigning any unfinished paths. Zero observed counts can still have a positive upper limit.
+
+### Surface
+
+The [GGX microfacet model](https://www.pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory) uses real dielectric indices and height-correlated Smith shadowing. The kernel integrates [visible normals with spherical caps](https://ggx-research.github.io/publication/2023/06/09/publication-ggx.html) on a 256 × 512 midpoint grid. The reference integrates the BRDF times exit cosine directly on 128 Gauss–Legendre nodes and 512 azimuths. Both use the same local Fresnel function. Separate smooth-limit tests compare against the interface solver.
+
+For indices 1 and 1.5, (incidence in degrees, α) pairs (0, 1), (45, 0.33), (70, 0.55) and (85, 0.2) gave a maximum absolute reflectance discrepancy of 0.00000477. The test allows 0.00002. Resolve narrower lobes and critical-angle features with a dedicated convergence study.
+
+### Two pinholes
+
+The [partially coherent field calculation](https://pmc.ncbi.nlm.nih.gov/articles/PMC7467339/) uses uncorrelated combinations of basis fields. For neighboring unit pinholes with correlation γ, the discrete focal intensity at horizontal index offset k is (2 + 2 Re[γ exp(i 2π k/8)]) / 32 on the padded 4 × 8 grid. Test every pixel for γ = 0, 0.6, 0.8i and 1. The visibility equals |γ| on these grids within 10⁻¹⁴. The imaginary case checks the fringe shift. Parallel-plane tests separately compare against a direct sum over every field pair.

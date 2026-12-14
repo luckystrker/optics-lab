@@ -1,0 +1,12 @@
+{
+  "operation": "rough",
+  "n_in": 1,
+  "n_out": 1.5,
+  "alpha": 0.33,
+  "incidence_deg": 45,
+  "views": [
+    {"theta_deg": 45, "phi_deg": 0},
+    {"theta_deg": 45, "phi_deg": 90},
+    {"theta_deg": 45, "phi_deg": 180}
+  ]
+}

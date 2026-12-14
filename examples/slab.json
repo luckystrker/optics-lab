@@ -1,0 +1,11 @@
+{
+  "operation": "slab",
+  "thickness_mm": 10,
+  "absorption_per_m": 30,
+  "scattering_per_m": 150,
+  "g": 0.6,
+  "incident_w_m2": 1,
+  "emission_w_m3": 10,
+  "paths": 65536,
+  "seed": 0
+}

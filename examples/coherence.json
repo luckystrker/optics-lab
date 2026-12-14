@@ -1,0 +1,11 @@
+{
+  "operation": "coherence",
+  "fields": [
+    {"field_real": [[0,0,0,0],[0,1,0,0]]},
+    {"field_real": [[0,0,0,0],[0,0,1,0]]}
+  ],
+  "covariance_real": [[1,0.6],[0.6,1]],
+  "pitch_um": 10,
+  "wavelength_nm": 500,
+  "focal_mm": 40
+}

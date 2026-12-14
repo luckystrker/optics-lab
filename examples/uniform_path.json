@@ -1,0 +1,7 @@
+{
+  "operation": "uniform_path",
+  "length_mm": 100,
+  "absorption_per_m": 10,
+  "incident_w_m2_sr": 2,
+  "emission_w_m3_sr": 10
+}

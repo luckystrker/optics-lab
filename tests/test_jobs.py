@@ -111,3 +111,33 @@ def test_physics():
     assert samples[0]["distance_mm"] == pytest.approx(8)
     assert samples[-1]["distance_mm"] is None
     np.testing.assert_array_less(0, samples[0]["linear_rgb"])
+
+
+@pytest.mark.parametrize(
+    "name,patch",
+    [
+        ("uniform_path", {"emission_w_m3_sr": -1}),
+        ("slab", {"g": -1}),
+        ("slab", {"paths": True}),
+        ("slab", {"paths": 2**20, "max_scatter": 4096}),
+        ("rough", {"incidence_deg": 90}),
+        ("rough", {"alpha": 0}),
+        ("coherence", {"covariance_real": [[1, 2], [2, 1]]}),
+        ("coherence", {"covariance_imag": [[0, 1], [1, 0]]}),
+        ("coherence", {"covariance_imag": [[0, 0], [0, 0], [0, 0]]}),
+        (
+            "coherence",
+            {
+                "fields": [
+                    {"field_real": [[0, 0], [0, 0]]},
+                    {"field_real": [[0, 0, 0], [0, 0, 0]]},
+                ]
+            },
+        ),
+        ("coherence", {"padding": 9999}),
+        ("coherence", {"distance_mm": 0}),
+    ],
+)
+def test_invalid_transport_jobs(name, patch):
+    with pytest.raises(ValidationError):
+        simulate(example(name) | patch)
