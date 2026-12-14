@@ -17,6 +17,10 @@ Optics Lab is a general-purpose simulation toolkit. A model is available when it
 | Thermal and mechanical effects | Uniform free expansion, index drift, rigid mounts and static end-loaded cantilevers | Resolve experimental geometry discrepancies. Add nonuniform temperature, measured mount compliance, elastic surface distortion and dynamic loads. |
 | Tolerances | Seeded correlated Gaussian and independent uniform errors, paired sensitivities, repeat noise, pass bounds | Compare joint specifications against measured lot distributions and assembly covariance. Add rigid group perturbations and calibration uncertainty. |
 
+## Optical validation status
+
+The [optical core protocol](benchmarks/optical-core.md) measures discrepancies for one digitized reflectance trace, slit positions and one conditional contrast prediction. Reconcile the glass trace with raw readings and obtain an independently measured lens prescription, focus, aperture, spectrum and detector response. The square-wave discrepancy prevents claiming calibrated contrast. Validation of rough materials, scattering volumes and hybrid field conversion is still open.
+
 ## Next integration checkpoints
 
 1. Extend [coated pupils](benchmarks/README.md#coated-pupil) to calibrated aberration maps. Compare with clear and phase-only controls.

@@ -31,6 +31,7 @@ from . import (
     tolerances,
     transient,
     transport,
+    validation,
     volume,
     wave,
     wave_scene,
@@ -1222,6 +1223,17 @@ class MeasurementCheck(Model):
         return measurements.solve(self)
 
 
+class OpticalValidation(Model):
+    """Run versioned glass reflection, slit diffraction and compound lens controls offline."""
+
+    operation: Literal["optical_validation"]
+    case: Literal["all", "glass", "slits", "objective"] = "all"
+    refine: StrictBool = False
+
+    def solve(self):
+        return validation.run(self)
+
+
 Request = Annotated[
     Interface
     | Mirror
@@ -1248,7 +1260,8 @@ Request = Annotated[
     | Tolerances
     | Thermomechanical
     | Transient
-    | MeasurementCheck,
+    | MeasurementCheck
+    | OpticalValidation,
     Field(discriminator="operation"),
 ]
 ADAPTER = TypeAdapter(Request)
@@ -1281,6 +1294,7 @@ OPERATIONS = {
         Thermomechanical,
         Transient,
         MeasurementCheck,
+        OpticalValidation,
     )
 }
 

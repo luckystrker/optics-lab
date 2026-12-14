@@ -31,4 +31,5 @@ jobs:
       - run: uv run --locked python benchmarks/assemblies.py
       - run: uv run --locked python benchmarks/studies.py
       - run: uv run --locked python benchmarks/environment.py
+      - run: uv run --locked python benchmarks/optical_core.py
       - run: uv build --wheel

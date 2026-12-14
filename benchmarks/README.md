@@ -172,3 +172,7 @@ The printed inputs do not reproduce the paper's Table 4. For example, brass has 
 ### Time integration control
 
 The [scan](../examples/transient.json) has a pulse of duration 8 ms followed by 4 ms of darkness at τ = 2 ms. The exact final response to the unit input is (1 − exp(−4)) exp(−2) W. The response integral plus the remaining tail equals 8 mJ. For the unit linear ramp with τ = 1 s the exact final response is exp(−1) W. Each doubling from 4 to 32 midpoint samples reduces the absolute error approximately fourfold, to 0.00005144 W. This control is analytic. It does not validate any particular sensor.
+
+## Optical core
+
+[Reproduce the optical comparisons](optical-core.md) for angular reflection, slit positions and square-wave contrast. Numerical checks run separately from empirical error estimates. The objective contrast discrepancy remains open.

@@ -37,6 +37,7 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [thermomechanical](examples/thermomechanical.json) | Assembly, uniform temperature, rigid mounts and cantilever loads | Transformed scene, deformation and optical prediction |
 | [transient](examples/transient.json) | Motion, temperature, gain intervals and response time | Frame powers, pixel energies, charge and detector response |
 | [measurement_check](examples/measurement_check.json) | Labeled observations, provenance and operating conditions | Residuals, bias, RMSE and optional acceptance test on held-out rows |
+| [optical_validation](examples/optical_validation.json) | Bundled protocol and optional numerical refinement | Glass angle residuals, slit positions, objective focus and contrast |
 | [mask](examples/mask.json) | Background and target in linear RGB | Maximum neutral transmission, required addition and excess |
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
 | [spectrum](examples/spectrum.json) | Wavelengths, spectral radiance and observer weights | XYZ, luminance and chromaticity |
@@ -154,6 +155,15 @@ uv run --locked python benchmarks/studies.py
 [Hybrid transport](.agents/skills/optics-lab/references/hybrid.md) can start with refracted rays through a centered thick lens and reconstruct a scalar pupil before focus. A wave detector can also launch unpolarized packets by sampling its angular spectrum. Coherence ends at this handoff. Compare window widths and sampling refinements before inferring angular resolution.
 
 The [combined example](examples/studies/production.json) sends nine lines through a periodic field ramp and tilted glass plate onto a detector with 10 µm pixels. A [spectral request](.agents/skills/optics-lab/references/spectral-scene.md) evaluates each wavelength separately. A [tolerance study](.agents/skills/optics-lab/references/tolerances.md) varies plate thickness and sensor position, measuring collected power in ten columns. The 5 mW limit and both standard deviations are synthetic. The small example exercises the workflow. Use more samples and independent measurements for process estimates. See [verification](benchmarks/README.md#coupled-studies).
+
+## Compare the optical core with published experiments
+
+```sh
+uv run --locked optics-lab run examples/optical_validation.json --out runs/core
+uv run --locked python benchmarks/optical_core.py
+```
+
+The [offline protocol](benchmarks/optical-core.md) includes glass reflection, diffraction and interference positions and a seven-surface objective. Numerical controls and empirical residuals are separate. The objective's effective focal length agrees closely with the published ray calculation. The finite-distance contrast prediction is far below the measured value. Check the [dataset attributions](src/opticslab/validation/references.json), including the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) slit data, when redistributing results.
 
 ## Operating conditions and measurements
 

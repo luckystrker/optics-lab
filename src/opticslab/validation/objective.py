@@ -1,0 +1,171 @@
+"""Reconstruct the BBC Mechau objective with the traced geometry and packet kernels."""
+
+import numpy as np
+
+from .. import packet
+from ..asphere import LensShape
+from ..geometry3d import EPS, dot
+from ..scene import unit
+
+
+class Direct:
+    """Choose transmission conditionally. Fresnel weights are carried separately."""
+
+    @staticmethod
+    def random(count):
+        return np.full(count, np.nextafter(1.0, 0.0))
+
+
+def rays(data, h, source=np.inf):
+    """Trace meridional rays specified at the first vertex plane."""
+    from ..jobs import Lens
+
+    radii = data["radii_mm"]
+    z = np.cumsum([0.0, *data["spacings_mm"]])
+    indices = [*data["indices"], 1.0]
+    p = np.column_stack([h, np.zeros_like(h), np.zeros_like(h)])
+    d = unit(np.column_stack([h / source, np.zeros_like(h), np.ones_like(h)]))
+    p -= d
+    e = np.tile([0.0 + 0j, 1, 0], (len(h), 1))
+    w = np.ones((len(h), 2))
+    n = 1.0
+    # Split across the long air space. A full-radius extrapolation of
+    # the smaller rear lenses would incorrectly restrict the entrance.
+    for a, b, radius in [(0, 3, 35.6), (3, 7, 30.0)]:
+        shape = LensShape(
+            Lens(
+                name="group",
+                kind="lens",
+                center_mm=[0, 0, 0],
+                normal=[0, 0, 1],
+                radius_mm=radius,
+                indices=indices[a : b - 1],
+                faces=[
+                    dict(z_mm=v, curvature_per_mm=1 / r)
+                    for r, v in zip(radii[a:b], z[a:b], strict=True)
+                ],
+            )
+        )
+        for j in range(a, b):
+            distance = shape.distance(p, d, j > a)
+            if not np.all(np.isfinite(distance)):
+                raise ArithmeticError(f"Missing intersection at surface {j + 1}")
+            p += d * distance[:, None]
+            f, norm, rim, err = shape.surface(p)
+            if np.any((f != j - a) | rim | (err > EPS) | (dot(d, norm) <= 0)):
+                raise ArithmeticError(f"Invalid path at surface {j + 1}")
+            # Fixed real indices and bare surfaces make the wavelength argument
+            # immaterial. Two meridional polarization powers stay separate.
+            _, t, _ = packet._coefficients(
+                dot(d, norm),
+                np.linalg.norm(np.cross(d, norm), axis=1),
+                n,
+                indices[j],
+                (),
+                450,
+            )
+            w *= abs(t) ** 2
+            d, e, _, passed = packet.boundary(
+                d, e, -norm, n, indices[j], (), 450, Direct()
+            )
+            if not passed.all():
+                raise ArithmeticError("Direct branch lost")
+            n = indices[j]
+    slope = d[:, 0] / d[:, 2]
+    return p[:, 0] + (z[-1] - p[:, 2]) * slope, slope, w.mean(axis=1)
+
+
+def modulation(radius, weights, period, bins=256):
+    """Peak-to-trough response over a period of a 50% duty square pattern.
+
+    Each ray ring projects to an arcsine distribution along the scan axis.
+    Fold the distribution by period, then slide a half-period bright bar.
+    """
+    r = np.abs(radius)
+    count = int(np.ceil(r.max() / period)) + 1
+    edges = np.arange(-count * bins, count * bins + 1) * period / bins
+    cdf = np.zeros(len(edges))
+    for k in range(0, len(r), 128):
+        chunk = r[k : k + 128, None]
+        fraction = np.clip(edges / np.maximum(chunk, 1e-30), -1, 1)
+        cdf += np.sum(
+            weights[k : k + 128, None] * (0.5 + np.arcsin(fraction) / np.pi), axis=0
+        )
+    folded = np.diff(cdf).reshape(-1, bins).sum(axis=0)
+    sums = np.convolve(np.tile(folded, 2), np.ones(bins // 2), mode="valid")[:bins]
+    return float((sums.max() - sums.min()) / (sums.max() + sums.min()))
+
+
+def run(data, refine):
+    h = np.array([0.0001, 17.5, 35.0])
+    x, s, _ = rays(data, h)
+    foci = -x / s
+    c = s[0] / h[0]
+    predictions = dict(
+        back_focus_mm=foci[0],
+        effective_focal_mm=-1 / c,
+        longitudinal_35_mm=foci[2] - foci[0],
+        longitudinal_17_5_mm=foci[1] - foci[0],
+    )
+    references = {
+        k: dict(
+            published_mm=v,
+            predicted_mm=float(predictions[k]),
+            residual_mm=float(predictions[k] - v),
+        )
+        for k, v in data["computed"].items()
+    }
+    # For equal exterior media the paraxial matrix has det=1. Imaging
+    # at magnification -1/m requires C*u + D = -m.
+    _, s2, _ = rays(data, h[:1], 1.0)
+    d = s2[0] / h[0] - c
+    distance = (-data["object_image_ratio"] - d) / c
+    nr, bins = (1024, 512) if refine else (512, 256)
+    r = 35 * np.sqrt((np.arange(nr) + 0.5) / nr)
+    period = 2 * data["element_width_mm"]
+
+    def contrast(source):
+        x, s, w = rays(data, r, source)
+        w /= (1 + (r / source) ** 2) ** 2
+        focus = -np.sum(w * x * s) / np.sum(w * s * s)
+        spot = x + focus * s
+        return dict(
+            focus_from_last_mm=float(focus),
+            rms_radius_mm=float(np.sqrt(np.average(spot**2, weights=w))),
+            modulation=modulation(spot, w, period, bins),
+            defocus=[
+                dict(
+                    offset_mm=dz, modulation=modulation(spot + dz * s, w, period, bins)
+                )
+                for dz in [-0.25, -0.1, 0.1, 0.25]
+            ],
+        )
+
+    bench = contrast(distance)
+    # Diagnostic only. Do not select the focus using the observed contrast.
+    x, s, w = rays(data, r, distance)
+    w /= (1 + (r / distance) ** 2) ** 2
+    scan = []
+    for offset in np.arange(-1.5, 1.51, 0.1):
+        spot = x + (bench["focus_from_last_mm"] + offset) * s
+        scan.append(
+            dict(
+                offset_mm=round(float(offset), 2),
+                modulation=modulation(spot, w, period, 128),
+            )
+        )
+
+    return dict(
+        ray_reference=references,
+        object_distance_mm=float(distance),
+        rings=nr,
+        focus_scan=scan,
+        phase_bins=bins,
+        metric="square-wave contrast",
+        period_mm=period,
+        bench=bench,
+        collimated_control=contrast(np.inf),
+        observed=data["square_modulation"],
+        residual=bench["modulation"] - data["square_modulation"],
+        limitation="Conditional estimate only. Approximate conjugate, assumed RMS focus, fixed real indices, geometric rings, direct paths, no detector, diffraction or blue spectral response. Table 3 is computed.",
+    )
