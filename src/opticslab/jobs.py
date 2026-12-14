@@ -12,7 +12,7 @@ from pydantic import (
     model_validator,
 )
 
-from . import eye, photometry, transport
+from . import eye, medium, photometry, transport
 from .interface import boundary, reflect
 from .scene import Solid, unit
 
@@ -243,14 +243,61 @@ class Spectrum(Model):
         }
 
 
+class Extinction(Model):
+    """Fraction scattered out of or absorbed from a direct beam."""
+
+    operation: Literal["extinction"]
+    coefficient_per_m: Nonnegative
+    lengths_mm: Annotated[list[Nonnegative], Field(min_length=1)]
+
+    def solve(self):
+        lost = medium.extinction(self.coefficient_per_m, self.lengths_mm)
+        return {"removed_fraction": lost.tolist()}
+
+
+class Exposure(Model):
+    """Integrate passive probe transmission and bound the unsampled time."""
+
+    operation: Literal["exposure"]
+    time_s: Annotated[list[Nonnegative], Field(min_length=2)]
+    transmission: list[Fraction]
+    exposure_s: Positive
+
+    @model_validator(mode="after")
+    def check(self):
+        medium.exposure(self.time_s, self.transmission, self.exposure_s)
+        return self
+
+    def solve(self):
+        return medium.exposure(self.time_s, self.transmission, self.exposure_s)
+
+
 Request = Annotated[
-    Interface | Mirror | Aperture | Mask | Focus | Scene | Spectrum,
+    Interface
+    | Mirror
+    | Aperture
+    | Mask
+    | Focus
+    | Scene
+    | Spectrum
+    | Extinction
+    | Exposure,
     Field(discriminator="operation"),
 ]
 ADAPTER = TypeAdapter(Request)
 OPERATIONS = {
     cls.model_fields["operation"].annotation.__args__[0]: cls
-    for cls in (Interface, Mirror, Aperture, Mask, Focus, Scene, Spectrum)
+    for cls in (
+        Interface,
+        Mirror,
+        Aperture,
+        Mask,
+        Focus,
+        Scene,
+        Spectrum,
+        Extinction,
+        Exposure,
+    )
 }
 
 

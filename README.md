@@ -30,6 +30,10 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [mask](examples/mask.json) | Background and target in linear RGB | Maximum neutral transmission, required addition and excess |
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
 | [spectrum](examples/spectrum.json) | Wavelengths, spectral radiance and observer weights | XYZ, luminance and chromaticity |
+| [extinction](examples/extinction.json) | Uniform coefficient in m⁻¹ and path lengths in mm | Direct-beam fraction removed |
+| [exposure](examples/exposure.json) | Transmission samples and exposure duration in seconds | Equivalent blackout time and bounds on mean removal |
+
+Extinction uses the Beer–Lambert law. Exposure integrates linear segments under constant incident light. Missing time can be anywhere between opaque and transparent. Both operations exclude light added to the detector by the medium. See [the measurement guide](.agents/skills/optics-lab/references/medium.md).
 
 ### Machine interface
 

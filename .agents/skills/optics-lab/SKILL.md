@@ -1,6 +1,6 @@
 ---
 name: optics-lab
-description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, neutral masks, paraxial focus or spectral photometry. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
+description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, neutral masks, paraxial focus, spectral photometry, beam extinction or time-resolved transmission. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
 ---
 
 # Optics Lab
@@ -17,6 +17,7 @@ Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository ro
 - [Interfaces, mirrors and apertures](references/rays.md) for signs, propagation branches and boundary cases.
 - [Scenes and masks](references/scenes.md) for hits, shadows and relative RGB.
 - [Focus and spectra](references/sampling.md) for pupil quadrature, frequencies and photometric units.
+- [Extinction and exposure](references/medium.md) for path loss, pulse integration and missing time.
 - [Replays and verification](references/verification.md) for multiple runs, failures, numerical checks or Lean.
 
 The lab computes idealized models. A favorable simulation alone cannot establish measured performance.
