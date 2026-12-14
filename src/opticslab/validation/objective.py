@@ -2,77 +2,36 @@
 
 import numpy as np
 
-from .. import packet
-from ..asphere import LensShape
-from ..geometry3d import EPS, dot
-from ..scene import unit
+from .. import axial
 
 
-class Direct:
-    """Choose transmission conditionally. Fresnel weights are carried separately."""
+def prescription(data):
+    """Convert the published spherical faces to ordinary lens groups."""
+    from ..jobs import Lens
 
-    @staticmethod
-    def random(count):
-        return np.full(count, np.nextafter(1.0, 0.0))
+    z = np.cumsum([0.0, *data["spacings_mm"]])
+    # Splitting across the long air space avoids extrapolating the smaller
+    # rear group to the radius of the front group.
+    return [
+        Lens(
+            name=name,
+            kind="lens",
+            center_mm=[0, 0, 0],
+            normal=[0, 0, 1],
+            radius_mm=radius,
+            indices=data["indices"][a : b - 1],
+            faces=[
+                dict(z_mm=v, curvature_per_mm=1 / r)
+                for r, v in zip(data["radii_mm"][a:b], z[a:b], strict=True)
+            ],
+        )
+        for name, a, b, radius in [("front", 0, 3, 35.6), ("rear", 3, 7, 30.0)]
+    ]
 
 
 def rays(data, h, source=np.inf):
-    """Trace meridional rays specified at the first vertex plane."""
-    from ..jobs import Lens
-
-    radii = data["radii_mm"]
-    z = np.cumsum([0.0, *data["spacings_mm"]])
-    indices = [*data["indices"], 1.0]
-    p = np.column_stack([h, np.zeros_like(h), np.zeros_like(h)])
-    d = unit(np.column_stack([h / source, np.zeros_like(h), np.ones_like(h)]))
-    p -= d
-    e = np.tile([0.0 + 0j, 1, 0], (len(h), 1))
-    w = np.ones((len(h), 2))
-    n = 1.0
-    # Split across the long air space. A full-radius extrapolation of
-    # the smaller rear lenses would incorrectly restrict the entrance.
-    for a, b, radius in [(0, 3, 35.6), (3, 7, 30.0)]:
-        shape = LensShape(
-            Lens(
-                name="group",
-                kind="lens",
-                center_mm=[0, 0, 0],
-                normal=[0, 0, 1],
-                radius_mm=radius,
-                indices=indices[a : b - 1],
-                faces=[
-                    dict(z_mm=v, curvature_per_mm=1 / r)
-                    for r, v in zip(radii[a:b], z[a:b], strict=True)
-                ],
-            )
-        )
-        for j in range(a, b):
-            distance = shape.distance(p, d, j > a)
-            if not np.all(np.isfinite(distance)):
-                raise ArithmeticError(f"Missing intersection at surface {j + 1}")
-            p += d * distance[:, None]
-            f, norm, rim, err = shape.surface(p)
-            if np.any((f != j - a) | rim | (err > EPS) | (dot(d, norm) <= 0)):
-                raise ArithmeticError(f"Invalid path at surface {j + 1}")
-            # Fixed real indices and bare surfaces make the wavelength argument
-            # immaterial. Two meridional polarization powers stay separate.
-            _, t, _ = packet._coefficients(
-                dot(d, norm),
-                np.linalg.norm(np.cross(d, norm), axis=1),
-                n,
-                indices[j],
-                (),
-                450,
-            )
-            w *= abs(t) ** 2
-            d, e, _, passed = packet.boundary(
-                d, e, -norm, n, indices[j], (), 450, Direct()
-            )
-            if not passed.all():
-                raise ArithmeticError("Direct branch lost")
-            n = indices[j]
-    slope = d[:, 0] / d[:, 2]
-    return p[:, 0] + (z[-1] - p[:, 2]) * slope, slope, w.mean(axis=1)
+    fan = axial.trace(prescription(data), h, source)
+    return fan.x, fan.slope, fan.transmission
 
 
 def modulation(radius, weights, period, bins=256):
@@ -164,8 +123,101 @@ def run(data, refine):
         metric="square-wave contrast",
         period_mm=period,
         bench=bench,
+        wave=wave_study(data, distance, refine),
         collimated_control=contrast(np.inf),
         observed=data["square_modulation"],
         residual=bench["modulation"] - data["square_modulation"],
         limitation="Conditional estimate only. Approximate conjugate, assumed RMS focus, fixed real indices, geometric rings, direct paths, no detector, diffraction or blue spectral response. Table 3 is computed.",
+    )
+
+
+def blue_indices(data):
+    """Illustrative dispersion only. Rear glass families are assumptions."""
+    # Interpolate the two Table 1 glass indices linearly in 1/lambda^2.
+    H, F = 396.847, 486.134
+    t = (data["use_band_nm"] ** -2 - F**-2) / (H**-2 - F**-2)
+    crown, flint = [nF + t * (nH - nF) for nH, nF in data["front_HF"]]
+    n1, n2, _, n3, _, n4 = data["indices"]
+    return [
+        crown,
+        flint,
+        1.0,
+        1 + (n3 - 1) * (flint - 1) / (n2 - 1),
+        1.0,
+        1 + (n4 - 1) * (crown - 1) / (n1 - 1),
+    ]
+
+
+def wave_study(data, distance, refine):
+    """Keep the original baseline and report prespecified instrument sensitivities."""
+    from .. import response
+
+    samples = 1152 if refine else 576
+    wl = data["use_band_nm"]
+    frequency = 0.5 / data["element_width_mm"]
+    grid = data["curve_cycles_per_mm"]
+
+    def bundle(na, indices=None, source=distance):
+        groups = prescription(dict(data, indices=indices or data["indices"]))
+        return axial.pupil(groups, 35.0, source, wl, na, samples)
+
+    def evaluate(p, mode):
+        if isinstance(mode, str):
+            plane = float(np.divide(*p.focus(mode)))
+        else:
+            plane = mode
+        projection = p.project(plane, wl * 1e-6, samples)
+        psf = projection.spread()
+        check, *curve = response.contrasts([psf], [1.0], [frequency, *grid], 0.0)
+        prediction = [r["square_ctf"] for r in curve]
+        err = np.subtract(prediction, data["curve_square"])
+        slit = [
+            dict(
+                width_um=u,
+                square_ctf=response.contrasts([psf], [1.0], [frequency], u * 0.001)[0][
+                    "square_ctf"
+                ],
+            )
+            for u in (5, 10, 20)
+        ]
+        return dict(
+            focus_from_last_mm=plane,
+            **projection.stats,
+            cutoff_per_mm=projection.cutoff,
+            effective_na=float(np.sqrt(p.q2[-1])),
+            direct_fraction=p.direct,
+            collected_fraction=p.collected,
+            **check,
+            residual=check["square_ctf"] - data["square_modulation"],
+            curve=prediction,
+            curve_rmse=float(np.sqrt(np.mean(err**2))),
+            slit=slit,
+        )
+
+    full = bundle(1.0)
+    baseline = evaluate(full, "minimum_rms")
+    fixed = baseline["focus_from_last_mm"]
+    rows = []
+    for na in [0.10, 0.125, 0.15, 0.175, 0.20]:
+        p = bundle(na)
+        rows.append(
+            dict(
+                collection_na=na,
+                fixed_plane=evaluate(p, fixed),
+                minimum_rms=evaluate(p, "minimum_rms"),
+                minimum_opd=evaluate(p, "minimum_opd"),
+            )
+        )
+    blue = blue_indices(data)
+    return dict(
+        samples=samples,
+        wavelength_nm=wl,
+        full_aperture=baseline,
+        full_minimum_opd=evaluate(full, "minimum_opd"),
+        acceptance=rows,
+        dispersion_control=dict(
+            indices=blue, minimum_rms=evaluate(bundle(1.0, blue), "minimum_rms")
+        ),
+        collimated_control=evaluate(bundle(1.0, source=np.inf), "minimum_rms"),
+        limitation="Axial scalar incoherent model. The recording wavelength proxies for the unknown test band. Effective microscope NA, slit, focus and blue indices are unknown. All sensitivity rows are diagnostics. Figure 12 points share one instrument.",
     )

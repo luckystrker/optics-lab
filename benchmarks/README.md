@@ -175,4 +175,6 @@ The [scan](../examples/transient.json) has a pulse of duration 8 ms followed by 
 
 ## Optical core
 
-[Reproduce the optical comparisons](optical-core.md) for angular reflection, slit positions and square-wave contrast. Numerical checks run separately from empirical error estimates. The objective contrast discrepancy remains open.
+[Axial imaging](lens-imaging.md) checks signed OTF against a direct integral over overlapping pupils, compares defocused images with angular spectrum propagation and tests square-wave contrast by spatial convolution.
+
+[Published comparisons](optical-core.md) cover angular reflection, slit positions, point widths and contrast. The page also includes an optional transmission and color benchmark for six silica panes. The historical objective contrast discrepancy remains open.

@@ -32,4 +32,12 @@ jobs:
       - run: uv run --locked python benchmarks/studies.py
       - run: uv run --locked python benchmarks/environment.py
       - run: uv run --locked python benchmarks/optical_core.py
-      - run: uv build --wheel
+      - run: uv run --locked python benchmarks/lens_imaging.py
+      - run: uv build --wheel --out-dir "$RUNNER_TEMP/publish"
+      - name: Replay every CLI example from the installed wheel
+        run: |
+          uv venv "$RUNNER_TEMP/optics-wheel" --python .venv/bin/python
+          uv pip install --offline --python "$RUNNER_TEMP/optics-wheel/bin/python" "$RUNNER_TEMP"/publish/*.whl
+          "$RUNNER_TEMP/optics-wheel/bin/python" -I benchmarks/wheel_replay.py
+        env:
+          OPENBLAS_NUM_THREADS: "1"

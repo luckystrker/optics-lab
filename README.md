@@ -37,7 +37,8 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [thermomechanical](examples/thermomechanical.json) | Assembly, uniform temperature, rigid mounts and cantilever loads | Transformed scene, deformation and optical prediction |
 | [transient](examples/transient.json) | Motion, temperature, gain intervals and response time | Frame powers, pixel energies, charge and detector response |
 | [measurement_check](examples/measurement_check.json) | Labeled observations, provenance and operating conditions | Residuals, bias, RMSE and optional acceptance test on held-out rows |
-| [optical_validation](examples/optical_validation.json) | Bundled protocol and optional numerical refinement | Glass angle residuals, slit positions, objective focus and contrast |
+| [lens_imaging](examples/lens_imaging.json) | Clear angular pupil or coaxial refracting groups, bands, detector planes and slit width | Radial PSF, signed transfer, MTF, square-wave contrast and collected power |
+| [optical_validation](examples/optical_validation.json) | Bundled protocol and optional numerical refinement | Glass angle residuals, slit positions, objective focus, spot widths and contrast |
 | [mask](examples/mask.json) | Background and target in linear RGB | Maximum neutral transmission, required addition and excess |
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
 | [spectrum](examples/spectrum.json) | Wavelengths, spectral radiance and observer weights | XYZ, luminance and chromaticity |
@@ -156,6 +157,21 @@ uv run --locked python benchmarks/studies.py
 
 The [combined example](examples/studies/production.json) sends nine lines through a periodic field ramp and tilted glass plate onto a detector with 10 µm pixels. A [spectral request](.agents/skills/optics-lab/references/spectral-scene.md) evaluates each wavelength separately. A [tolerance study](.agents/skills/optics-lab/references/tolerances.md) varies plate thickness and sensor position, measuring collected power in ten columns. The 5 mW limit and both standard deviations are synthetic. The small example exercises the workflow. Use more samples and independent measurements for process estimates. See [verification](benchmarks/README.md#coupled-studies).
 
+## Image a point or grating through a lens
+
+```sh
+uv run --locked optics-lab run examples/lens_imaging.json --out runs/imaging
+uv run --locked python benchmarks/lens_imaging.py
+```
+
+The [two-band example](examples/lens_imaging.json) places a point 500 mm before a thick singlet and samples three image planes with a 3 µm integrating slit. All wavelengths share the same detector. For an ideal reference with a known cutoff, try a clear pupil.
+
+```sh
+echo '{"operation":"lens_imaging","pupil":{"kind":"circular","na":0.2},"bands":[{"wavelength_nm":532,"weight":1}],"cycles_per_mm":[100,400,800]}' | uv run --locked optics-lab run -
+```
+
+Expect a 1.369 µm central width and zero contrast at 800 cycles/mm. Use the signed OTF to check reversals, the MTF for sinusoids and square CTF for equal-width bars. Check collected power before comparing stopped-down lenses. See the [request guide](.agents/skills/optics-lab/references/lens-imaging.md) and [independent numerical controls](benchmarks/lens-imaging.md).
+
 ## Compare the optical core with published experiments
 
 ```sh
@@ -163,7 +179,9 @@ uv run --locked optics-lab run examples/optical_validation.json --out runs/core
 uv run --locked python benchmarks/optical_core.py
 ```
 
-The [offline protocol](benchmarks/optical-core.md) includes glass reflection, diffraction and interference positions and a seven-surface objective. Numerical controls and empirical residuals are separate. The objective's effective focal length agrees closely with the published ray calculation. The finite-distance contrast prediction is far below the measured value. Check the [dataset attributions](src/opticslab/validation/references.json), including the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) slit data, when redistributing results.
+The [offline protocol](benchmarks/optical-core.md) compares calculations with published glass, slit, seven-surface lens, point-image and star-target observations. The same page describes a separate [window transmission and color check](benchmarks/optical-core.md#optional-transmission-and-color-check) using external CIE tables.
+
+The seven-surface model reproduces a published focal length calculation closely. At finite distance its full-aperture square-wave contrast is 3.31% versus 71% observed. The difference survives numerical refinement. Changing the assumed microscope acceptance and focus strongly changes contrast and collected power. The historical setup remains underdetermined. Check the [dataset attributions](src/opticslab/validation/references.json) and original sources before redistributing data.
 
 ## Operating conditions and measurements
 

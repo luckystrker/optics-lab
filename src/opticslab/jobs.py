@@ -19,6 +19,7 @@ from . import (
     films,
     hybrid,
     imaging,
+    lens_imaging,
     measurements,
     mechanics,
     medium,
@@ -792,6 +793,70 @@ class Lens(Oriented):
     indices: Annotated[list[Positive], Field(min_length=1, max_length=15)]
 
 
+class CircularPupil(Model):
+    kind: Literal["circular"]
+    na: Annotated[StrictFloat, Field(gt=0, lt=1)]
+
+
+class TracedPupil(Model):
+    exit_plane_mm: Nonnegative | None = Field(
+        default=None,
+        description="Distance from the final vertex to the field reconstruction plane. Null places it at the rearmost surface extent.",
+    )
+    kind: Literal["traced"]
+    lenses: Annotated[list[Lens], Field(min_length=1, max_length=8)]
+    radius_mm: Positive = Field(
+        description="Illuminated radius at the first vertex plane"
+    )
+    object_mm: Positive | None = Field(
+        default=None,
+        description="Distance before the first vertex. Null for collimated incidence.",
+    )
+    focus: Literal["minimum_rms", "minimum_opd"] | Positive = Field(
+        default="minimum_rms",
+        description="Automatic criterion or distance in mm after the last vertex",
+    )
+
+
+class ImagingBand(Band):
+    indices: dict[
+        str, Annotated[list[Positive], Field(min_length=1, max_length=15)]
+    ] = Field(
+        default_factory=dict,
+        description="Optional replacement indices keyed by lens name",
+    )
+
+
+class LensImaging(Model):
+    """Axial scalar PSF, signed OTF, MTF and square-wave contrast through focus."""
+
+    operation: Literal["lens_imaging"]
+    pupil: Annotated[CircularPupil | TracedPupil, Field(discriminator="kind")]
+    bands: Annotated[list[ImagingBand], Field(min_length=1, max_length=32)]
+    cycles_per_mm: Annotated[list[Positive], Field(min_length=1, max_length=128)]
+    offsets_mm: Annotated[list[StrictFloat], Field(min_length=1, max_length=128)] = (
+        Field(default_factory=lambda: [0.0])
+    )
+    collection_na: Annotated[StrictFloat, Field(gt=0, le=1)] = 1.0
+    slit_um: Nonnegative = Field(
+        default=0.0,
+        description="Width of an integrating slit referred to the image plane",
+    )
+    samples: Annotated[int, Field(strict=True, ge=64, le=4096)] = 512
+
+    @model_validator(mode="after")
+    def check_pupil(self):
+        if self.samples % 2:
+            raise ValueError("Use an even number of pupil samples")
+        if self.samples**2 * len(self.bands) * len(self.offsets_mm) > 2**26:
+            raise ValueError("Split the imaging sweep into smaller batches")
+        lens_imaging.prepare(self)
+        return self
+
+    def solve(self):
+        return lens_imaging.solve(self)
+
+
 class Bulk(Finish):
     n: Positive = 1.0
     absorption_per_m: Nonnegative = 0.0
@@ -1224,10 +1289,10 @@ class MeasurementCheck(Model):
 
 
 class OpticalValidation(Model):
-    """Run versioned glass reflection, slit diffraction and compound lens controls offline."""
+    """Compare optics with published glass, slit, lens, PSF and contrast observations offline."""
 
     operation: Literal["optical_validation"]
-    case: Literal["all", "glass", "slits", "objective"] = "all"
+    case: Literal["all", "glass", "slits", "objective", "point_spread", "star"] = "all"
     refine: StrictBool = False
 
     def solve(self):
@@ -1249,6 +1314,7 @@ Request = Annotated[
     | Polarization
     | Coating
     | WaveFocus
+    | LensImaging
     | UniformPath
     | Slab
     | Rough
@@ -1282,6 +1348,7 @@ OPERATIONS = {
         Polarization,
         Coating,
         WaveFocus,
+        LensImaging,
         UniformPath,
         Slab,
         Rough,

@@ -12,17 +12,31 @@ H = 6.62607015e-34
 C = 299792458.0
 E = 1.602176634e-19
 CIE_SHA256 = "fa663e3535a7e0763a745993a1f0a192eb0275ac46ad2d1befd7626841e713c1"
+D65_SHA256 = "e76f210bffff3d552ef7113025da5f325d5dfec200dd4b878b1a2f3a507032cb"
+
+
+def _cie_table(path, wavelength_nm, digest):
+    data = Path(path).read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("Unexpected CIE table digest")
+    table = np.loadtxt(data.splitlines(), delimiter=",")
+    x = np.asarray(wavelength_nm, float)
+    if x.ndim != 1 or not ((table[0, 0] <= x) & (x <= table[-1, 0])).all():
+        raise ValueError(
+            f"CIE table covers {table[0, 0]:g} through {table[-1, 0]:g} nm"
+        )
+    return x, table
+
+
+def d65(path, wavelength_nm):
+    """Interpolate supplied CIE D65 spectral power, DOI 10.25039/CIE.DS.hjfjmt59."""
+    x, table = _cie_table(path, wavelength_nm, D65_SHA256)
+    return np.interp(x, table[:, 0], table[:, 1]).tolist()
 
 
 def cie1931(path, wavelength_nm):
     """Read an unmodified CIE 1931 2° CSV supplied by the caller, DOI 10.25039/CIE.DS.xvudnb9b."""
-    data = Path(path).read_bytes()
-    if hashlib.sha256(data).hexdigest() != CIE_SHA256:
-        raise ValueError("Unexpected CIE 1931 table digest")
-    table = np.loadtxt(data.splitlines(), delimiter=",")
-    x = np.asarray(wavelength_nm, float)
-    if x.ndim != 1 or not ((360 <= x) & (x <= 830)).all():
-        raise ValueError("CIE table covers 360 through 830 nm")
+    x, table = _cie_table(path, wavelength_nm, CIE_SHA256)
     return np.column_stack(
         [np.interp(x, table[:, 0], channel) for channel in table[:, 1:].T]
     ).tolist()

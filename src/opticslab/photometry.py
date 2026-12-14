@@ -20,16 +20,16 @@ def xyz(wave, cmf, radiance):
     return 683 * np.trapezoid(cmf * radiance[:, None], wave, axis=0)
 
 
-def plate(wave_index, angle_deg):
-    """Parallel air/glass/air plate. Fractions of unpolarized incident power.
-
-    No absorption, coatings, interference or subsequent internal bounces.
-    The second reflected beam remains separately accounted for.
-    """
+def _interface_transmission(wave_index, angle_deg):
     if not -90 < angle_deg < 90:
         raise ValueError("Angle must be in the incident hemisphere")
     index = np.asarray(wave_index, float)
-    if index.ndim != 1 or not len(index) or np.any(index < 1):
+    if (
+        index.ndim != 1
+        or not len(index)
+        or not np.isfinite(index).all()
+        or np.any(index < 1)
+    ):
         raise ValueError("Expected glass indices at each wavelength")
     sin_i = np.sin(np.deg2rad(angle_deg))
     if abs(sin_i) >= 1:
@@ -38,7 +38,27 @@ def plate(wave_index, angle_deg):
     for n in index:
         hit = boundary(1, n, sin_i)
         t.append([hit.ts, hit.tp])
-    t = np.array(t)
+    return np.array(t)
+
+
+def incoherent_plate(wave_index, angle_deg):
+    """Transmission and reflection including every round trip in lossless glass.
+
+    Parallel faces in air, unpolarized incidence, all emerging beams collected.
+    Each polarization has total transmission t²/(1-(1-t)²) = t/(2-t).
+    """
+    t = _interface_transmission(wave_index, angle_deg)
+    transmission = (t / (2 - t)).mean(axis=1)
+    return transmission, 1 - transmission
+
+
+def plate(wave_index, angle_deg):
+    """Parallel air/glass/air plate. Fractions of unpolarized incident power.
+
+    No absorption, coatings, interference or subsequent internal bounces.
+    The second reflected beam remains separately accounted for.
+    """
+    t = _interface_transmission(wave_index, angle_deg)
     # Reverse interface has identical power transmission for each polarization.
     return (t * t).mean(1), (1 - t).mean(1), (t * (1 - t)).mean(1)
 

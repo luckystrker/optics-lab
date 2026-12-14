@@ -99,6 +99,26 @@ def test_objective_is_conditional_not_a_fit():
     d["square_modulation"] = 0.1
     r = objective.run(d, False)
     assert r["observed"] == 0.1
+    wave = r["wave"]
+    primary = wave["full_aperture"]
+    assert primary["square_ctf"] == pytest.approx(0.03305, abs=0.0002)
+    assert primary["residual"] == pytest.approx(primary["square_ctf"] - 0.1)
+    assert primary["signed_bar_center"] < 0
+    assert primary["curve_rmse"] > 0.4
+    assert wave["dispersion_control"]["minimum_rms"]["square_ctf"] == pytest.approx(
+        0.283, abs=0.001
+    )
+    stop = wave["acceptance"][2]
+    assert stop["collection_na"] == 0.15
+    a, b, c = stop["fixed_plane"], stop["minimum_rms"], stop["minimum_opd"]
+    assert a["focus_from_last_mm"] == primary["focus_from_last_mm"]
+    assert a["detected_otf"] < 0 and b["detected_otf"] > 0
+    assert a["collected_fraction"] < a["direct_fraction"] * 0.5
+    assert b["rms_radius_um"] < c["rms_radius_um"]
+    assert b["rms_waves"] > c["rms_waves"]
+    assert b["square_ctf"] == pytest.approx(0.674, abs=0.001)
+    assert c["curve_rmse"] == pytest.approx(0.057, abs=0.001)
+    assert c["slit"][-1]["square_ctf"] < c["square_ctf"]
     assert r["bench"]["modulation"] == pytest.approx(0.02994, abs=0.0001)
     assert r["collimated_control"]["modulation"] > 0.85
     assert r["ray_reference"]["effective_focal_mm"]["predicted_mm"] == pytest.approx(

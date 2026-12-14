@@ -32,6 +32,10 @@ private def query (kind : String) (values : List Rat) : IO String := do
     if delta < zero then return "-1 0/1 0/1"
     let sign := if delta == zero then "0" else "1"
     return s!"{sign} {fmt (transmittedSin a b s)} {fmt (delta / (b*b))}"
+  | "plate", [n] =>
+    let one := mkRat 1 1
+    let t := plateTotal (powerT one n)
+    return String.intercalate " " ([t,one-t].map fmt)
   | "eye", [e,s,d,u,f] =>
     return String.intercalate " " ([pixel e s d, displacement u d f, displacement u s f].map fmt)
   | _, _ => throw (IO.userError "unknown request or wrong arity")

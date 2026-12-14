@@ -1,0 +1,29 @@
+{
+  "operation": "lens_imaging",
+  "pupil": {
+    "kind": "traced",
+    "lenses": [
+      {
+        "kind": "lens", "name": "singlet",
+        "center_mm": [0, 0, 0], "normal": [0, 0, 1],
+        "radius_mm": 4,
+        "faces": [
+          {"z_mm": 0, "curvature_per_mm": 0.04},
+          {"z_mm": 3}
+        ],
+        "indices": [1.52]
+      }
+    ],
+    "object_mm": 500,
+    "radius_mm": 3.5,
+    "focus": "minimum_rms"
+  },
+  "bands": [
+    {"wavelength_nm": 486.1, "weight": 1, "indices": {"singlet": [1.522]}},
+    {"wavelength_nm": 587.6, "weight": 2, "indices": {"singlet": [1.517]}}
+  ],
+  "cycles_per_mm": [10, 25, 50, 100],
+  "slit_um": 3,
+  "offsets_mm": [-0.2, 0, 0.2],
+  "samples": 256
+}

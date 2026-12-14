@@ -101,6 +101,26 @@ def test_digest(tmp_path):
     p.write_text("555,1,1,1")
     with pytest.raises(ValueError, match="digest"):
         spectral.cie1931(p, [555])
+    with pytest.raises(ValueError, match="digest"):
+        spectral.d65(p, [555])
+
+
+def test_table_interpolation(tmp_path, monkeypatch):
+    import hashlib
+
+    p = tmp_path / "test.csv"
+    p.write_text("500,4\n510,6\n")
+    monkeypatch.setattr(
+        spectral, "D65_SHA256", hashlib.sha256(p.read_bytes()).hexdigest()
+    )
+    assert spectral.d65(p, [500, 505, 510]) == [4, 5, 6]
+    with pytest.raises(ValueError, match="covers"):
+        spectral.d65(p, [490.0])
+    p.write_text("500,1,2,3\n510,3,4,5\n")
+    monkeypatch.setattr(
+        spectral, "CIE_SHA256", hashlib.sha256(p.read_bytes()).hexdigest()
+    )
+    assert spectral.cie1931(p, [505]) == [[2, 3, 4]]
 
 
 def study():

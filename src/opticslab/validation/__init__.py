@@ -32,9 +32,15 @@ def compare(rows):
 
 
 def run(job):
-    from . import glass, objective, slits
+    from . import glass, imaging, objective, slits
 
-    cases_by_name = {"glass": glass.run, "slits": slits.run, "objective": objective.run}
+    cases_by_name = {
+        "glass": glass.run,
+        "slits": slits.run,
+        "objective": objective.run,
+        "point_spread": imaging.point_spread,
+        "star": imaging.star,
+    }
     raw = REFERENCE.read_bytes()
     sources = json.loads(raw)
     cases = {}

@@ -328,6 +328,59 @@ theorem plate_balance (t : R) (lo : 0 ≤ t) (hi : t ≤ 1) :
   have direct := OrderedRing.mul_nonneg lo lo
   grind
 
+/-- All incoherent round trips in a symmetric lossless plate, one polarization. -/
+@[nospecialize] def plateTotal (t : R) := t/(2-t)
+
+theorem plate_series (t : R) (lo : 0 ≤ t) (hi : t ≤ 1) :
+    plateTotal t = t^2 + (1-t)^2 * plateTotal t ∧
+    t^2 ≤ plateTotal t ∧ plateTotal t ≤ 1 := by
+  have pos : 0 < 2-t := by grind
+  have eq : plateTotal t * (2-t) = t := Field.div_mul_cancel (by grind)
+  have nonneg : 0 ≤ plateTotal t := by
+    apply (Field.IsOrdered.mul_le_mul_iff_of_pos_right pos).mp
+    rw [eq]
+    grind
+  have balance : plateTotal t = t^2 + (1-t)^2 * plateTotal t := by
+    have mul := congrArg (fun x => x*t) eq
+    grind
+  have returned := OrderedRing.mul_nonneg (show 0 ≤ (1-t)^2 from OrderedRing.sq_nonneg)
+    nonneg
+  refine ⟨balance, by grind, ?_⟩
+  apply (Field.IsOrdered.mul_le_mul_iff_of_pos_right pos).mp
+  rw [eq]
+  grind
+
+/-- A weighted sum of squared affine ray intercepts has coefficients a, b, c.
+    This also covers a piston-subtracted wavefront with the same quadratic form. -/
+theorem axial_minimum (a b c z : R) (pos : 0 < c) :
+    a + 2*b*(-b/c) + c*(-b/c)^2 ≤ a + 2*b*z + c*z^2 := by
+  have eq : -b/c*c = -b := Field.div_mul_cancel (by grind)
+  have gap : a + 2*b*z + c*z^2 - (a + 2*b*(-b/c) + c*(-b/c)^2) =
+      c*(z-(-b/c))^2 := by grind
+  have sq : 0 ≤ (z-(-b/c))^2 := OrderedRing.sq_nonneg
+  have nn := OrderedRing.mul_nonneg (by grind : 0 ≤ c) sq
+  grind
+
+/-- The exit hyperboloid in the exact-focus fixture gives constant optical path.
+    d is the nonnegative distance from the sampled point to the focus. -/
+theorem conic_focus (f n z r2 d : R) (shape : r2 = -2*f*(n-1)*z+(n^2-1)*z^2)
+    (distance : d^2 = (f-z)^2+r2) (forward : 0 < f-n*z) (hd : 0 ≤ d) :
+    n*z+d = f := by
+  have product : (d-(f-n*z)) * (d+(f-n*z)) = 0 := by grind
+  have nz : d+(f-n*z) ≠ 0 := by grind
+  have mul := congrArg (fun x => x * (d+(f-n*z))⁻¹) product
+  rw [Semiring.mul_assoc, Field.mul_inv_cancel nz] at mul
+  grind
+
+/-- Complementary bars have extrema symmetric around their positive mean. -/
+theorem bar_modulation (m c : R) (pos : 0 < m) :
+    (m*(1+c)-m*(1-c))/(m*(1+c)+m*(1-c)) = c := by
+  have denom : m*(1+c)+m*(1-c) = 2*m := by grind
+  have numer : m*(1+c)-m*(1-c) = c*(2*m) := by grind
+  have nz : 2*m ≠ 0 := by grind
+  rw [denom, numer, Field.div_eq_mul_inv, Semiring.mul_assoc, Field.mul_inv_cancel nz]
+  grind
+
 variable {K : Type} [Field K]
 
 /-- Squared modulus after a complex transfer factor. -/

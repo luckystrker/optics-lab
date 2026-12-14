@@ -26,7 +26,7 @@
     "maxima": [[-3,67.32],[-2,68.62],[-1,69.63],[0,70.89],[1,72.00],[3,73.29],[3,74.42]]
   },
   "objective": {
-    "citation": "BBC Research Department T.040 (1953/24), Mechau 150 mm lens, Tables 2-3, section 2 and Figure 12",
+    "citation": "BBC Research Department T.040 (1953/24), Mechau 150 mm lens, Tables 1-3, section 2 and Figure 12",
     "url": "https://downloads.bbc.co.uk/rd/pubs/reports/1953-24.pdf",
     "sha256": "10584aa896a26e3c4ed6065dd5eca849313f8e2b5b7b3fc1f01c61e95b91c475",
     "rights": "Selected numerical facts only. No rights to BBC report text, photographs or drawings included.",
@@ -41,6 +41,44 @@
     },
     "object_image_ratio": 7,
     "element_width_mm": 0.045,
-    "square_modulation": 0.71
+    "square_modulation": 0.71,
+    "use_band_nm": 446,
+    "front_HF": [[1.5330,1.5230],[1.6883,1.6637]],
+    "curve_cycles_per_mm": [2,4,6,8,10,12,14,16,18,20],
+    "curve_square": [0.91,0.86,0.82,0.76,0.72,0.67,0.54,0.44,0.41,0.34],
+    "method": {
+      "citation": "BBC Research Department T.039 (1953/20), section 3.2 and Figure 6",
+      "url": "https://downloads.bbc.co.uk/rd/pubs/reports/1953-20.pdf",
+      "sha256": "afdb95ca44c1caadc594e2601a85ef591be23fcdc2ab486ebf2364678bf152d6"
+    }
+  },
+  "point_spread": {
+    "citation": "Seong et al., Nature Communications 17, 7908 (2026), doi:10.1038/s41467-026-74547-2, Figure 4 and Supplementary Figure 17c",
+    "url": "https://www.nature.com/articles/s41467-026-74547-2.pdf",
+    "sha256": "b240c799e9a58f8b3fc98fcbf7af1e255f1799f3ce98dfaa667a3ec0b97a57d8",
+    "rights": "Selected numerical facts only. Source article CC BY-NC-ND 4.0, https://creativecommons.org/licenses/by-nc-nd/4.0/ . No article content or figures included.",
+    "supplement": {
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-026-74547-2/MediaObjects/41467_2026_74547_MOESM1_ESM.pdf",
+      "sha256": "ef6a48d47ee28a33ccf52cec2186ac4d825816a027ba3bd3fe9ffe181faef975"
+    },
+    "design_nm": 532,
+    "design_na": 0.20,
+    "wavelength_nm": [320,450,532,635],
+    "fwhm_um": [1.482,1.516,1.455,1.813],
+    "normalized_frequency": [0.2,0.4,0.6,0.8],
+    "mtf": [[0.79,0.49,0.21,0.07],[0.77,0.46,0.18,0.05],[0.77,0.50,0.21,0.04],[0.70,0.37,0.08,0.01]]
+  },
+  "star": {
+    "citation": "Frye-Arndt et al., Optics Express 34 (2026), doi:10.1364/OE.582238, section 3, Figures 2d and 5b",
+    "url": "https://elib.dlr.de/222510/1/Frye-Arndt_Focus_2026.pdf",
+    "sha256": "c308c799ed3a02d2d9aceecd8b4319422c6eafd53d95bcce76fd2fb82bcb176a",
+    "rights": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Selected numerical observations from the incoherent trace, rounded and expressed in object space.",
+    "wavelength_nm": 780,
+    "cutoff_per_mm": 250,
+    "pixel_um": 3.45,
+    "approx_magnification": 1.56,
+    "target_limit_per_mm": 115,
+    "cycles_per_mm": [10,20,30,40,50,60,70,80,90,100,110],
+    "contrast": [0.887,0.847,0.808,0.768,0.728,0.687,0.634,0.558,0.489,0.420,0.356]
   }
 }

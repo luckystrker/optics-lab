@@ -112,6 +112,12 @@ def run():
             minima=cases["slits"]["minima"]["held_out"],
             maxima=cases["slits"]["maxima"]["held_out"],
             conditional_modulation_error=cases["objective"]["residual"],
+            wave_modulation_error=cases["objective"]["wave"]["full_aperture"][
+                "residual"
+            ],
+            fwhm_um=cases["point_spread"]["fwhm_um"]["held_out"],
+            mtf=cases["point_spread"]["mtf"]["held_out"],
+            star=cases["star"]["contrast"]["held_out"],
         ),
     )
 

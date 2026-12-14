@@ -10,7 +10,7 @@ import numpy as np
 from pydantic import ValidationError
 
 from . import __version__
-from .jobs import ADAPTER, OPERATIONS, simulate
+from .jobs import ADAPTER, OPERATIONS
 
 
 def encode(value):
@@ -40,7 +40,8 @@ def execute(args):
         if args.input == "-"
         else Path(args.input).read_text(encoding="utf-8")
     )
-    request = ADAPTER.validate_python(json.loads(text, object_pairs_hook=unique))
+    with np.errstate(over="raise", invalid="raise", divide="raise"):
+        request = ADAPTER.validate_python(json.loads(text, object_pairs_hook=unique))
     data = request.model_dump()
     digest = hashlib.sha256(encode(data).encode()).hexdigest()
     info = {
@@ -52,7 +53,9 @@ def execute(args):
     }
     if args.command == "validate":
         return {**info, "valid": True}
-    result = simulate(data)
+    # Some validators trace complete pupils. Solve the already validated job.
+    with np.errstate(over="raise", invalid="raise", divide="raise"):
+        result = request.solve()
     output = {**info, "result": result}
     payload = encode(output)
     if args.out:

@@ -13,6 +13,7 @@ import numpy as np
 
 from opticslab.eye import point, stereo_point
 from opticslab.interface import boundary, reflect
+from opticslab.photometry import incoherent_plate
 from opticslab.transport import aperture, ideal_mask
 
 HERE = Path(__file__).resolve().parent / "proofs"
@@ -50,6 +51,10 @@ REQUIRED = {
     "forward_unique",
     "fresnel_balance",
     "plate_balance",
+    "plate_series",
+    "axial_minimum",
+    "conic_focus",
+    "bar_modulation",
     "wave_modulus",
     "wave_phase",
     "film_flux",
@@ -112,6 +117,8 @@ def cases():
             for sign in (-1, 1):
                 for x in (np.nextafter(v, 0), v, np.nextafter(v, 1)):
                     yield "snell", (a, b, sign * x)
+    for n in np.linspace(1.0, 4.0, 129):
+        yield "plate", (n,)
     for e in (-30.0, 30.0):
         for d in (250.0, 400.0, 800.0):
             for u in (-1.0, 0.0, 1.0):
@@ -141,6 +148,8 @@ def python_values(kind, args):
         if hit.branch == "tir":
             return [-1, 0.0, 0.0]
         return [int(hit.branch == "forward"), hit.sine, hit.cosine**2]
+    if kind == "plate":
+        return [v[0] for v in incoherent_plate(args, 0)]
     e, s, d, u, f = args
     pixels, _ = stereo_point(abs(e) * 2, d, s)
 

@@ -5,7 +5,7 @@ import pytest
 
 from opticslab.eye import point, pupil, refocus, stereo_point
 from opticslab.interface import boundary, reflect
-from opticslab.photometry import detector_interval, plate, xyz
+from opticslab.photometry import detector_interval, incoherent_plate, plate, xyz
 from opticslab.scene import Solid, unit
 from opticslab.transport import aperture, ideal_mask, trace, transfer
 
@@ -142,3 +142,23 @@ def test_environment_refocus_uses_each_pupil_origin():
         [], [0, 1, 0], background, np.zeros(3), np.zeros((2, 2)), xy, w, 2, screen=300
     )
     np.testing.assert_allclose(flat, 0)
+
+
+@pytest.mark.parametrize("angle", [0.0, 37.0, 65.0, -75.0])
+def test_incoherent_total_by_roundtrips(angle):
+    n = [1.0, 1.5, 2.4]
+    t, r = incoherent_plate(n, angle)
+    np.testing.assert_allclose(t + r, 1.0)
+    for index, value in zip(n, t, strict=True):
+        ray = boundary(1.0, index, np.sin(np.deg2rad(angle)))
+        power = np.array([ray.ts, ray.tp])
+        expected = sum(power**2 * (1 - power) ** (2 * i) for i in range(128))
+        assert value == pytest.approx(expected.mean(), abs=1e-14)
+    direct, _, _ = plate(n, angle)
+    assert t[0] == 1.0 and np.all(t[1:] > direct[1:])
+
+
+@pytest.mark.parametrize("n", [[1.0, np.nan], [np.inf], [0.9], []])
+def test_incoherent_requires_transparent_glass(n):
+    with pytest.raises(ValueError):
+        incoherent_plate(n, 0.0)

@@ -1,6 +1,6 @@
 ---
 name: optics-lab
-description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, hybrid ray-wave transport, spectral scenes, detector quantum efficiency, thermal expansion, cantilever deflection, moving exposures, detector response, optical validation, measured residuals, manufacturing tolerances, 3D optical assemblies, aspheres, cemented lenses, rough refraction, interferometers, detector images, stray light, neutral masks, paraxial focus, spectral photometry, beam extinction, absorption, volume emission, multiple scattering, rough dielectric BRDF, partial spatial coherence, time-resolved transmission, diffraction, PSF, MTF, complex fields, Jones polarization, thin-film coatings, complex indices or polychromatic focus. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
+description: Prepare, run and verify Optics Lab JSON simulations. Use for 3D ray and wave optics, lenses, PSF and contrast transfer, polarization and coatings, scattering, spectral photometry, detector response, tolerances, empirical checks and Lean verification.
 ---
 
 # Optics Lab
@@ -24,7 +24,7 @@ Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository ro
 - [Thermomechanical scenes](references/mechanics.md) for temperature, supports, load and rigid poses.
 - [Moving exposures](references/transient.md) for time samples, modulation and sensor lag.
 - [Measurement checks](references/measurements.md) for held-out residuals, provenance and uncertainty.
-- [Optical validation](references/optical-validation.md) for the published glass, slit and objective comparisons.
+- [Optical validation](references/optical-validation.md) for glass, slit, objective, point-spread and star-target comparisons.
 - [Lenses](references/lenses.md) for signed sag profiles, cemented interfaces, stops and geometric versus wave focus.
 - [Focus and spectra](references/sampling.md) for pupil quadrature, frequencies and photometric units.
 - [Extinction and exposure](references/medium.md) for path loss, pulse integration and missing time.
@@ -34,6 +34,7 @@ Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository ro
 - [Waves and diffraction](references/waves.md) for angular spectra, complex pupils, sampling, PSF and MTF.
 - [Polarization](references/polarization.md) for Jones vectors, retarders, Stokes output and Fresnel phase.
 - [Coatings](references/films.md) for dispersion, interference and absorption in individual layers.
+- [Axial lens imaging](references/lens-imaging.md) for finite conjugates, dispersion, PSF, signed OTF, MTF and square-wave contrast.
 - [Through-focus imaging](references/wave-focus.md) for coated pupils, spectral weighting and the geometric reference.
 - [Replays and verification](references/verification.md) for multiple runs, failures, numerical checks or Lean.
 

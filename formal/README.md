@@ -2,7 +2,9 @@
 
 [Optics.lean](../src/opticslab/proofs/Optics.lean) contains general proofs about ideal ray geometry and transport. They cover planar projection, conditional interval tests, aperture span, additive excess, neutral attenuation, paraxial defocus, specular reflection, the discriminant of Snell's law, forward uniqueness and lossless Fresnel power.
 
-The wave checks cover complex multiplication, unit phase, the unnormalized two-point DFT energy identity and the fully polarized Stokes identity. These four proofs use algebra over a field. Full FFTs, complex square root branches and discretization are covered by numerical tests only. The rational-case counts refer to the earlier ray and transport kernels.
+The imaging proofs check the power recurrence and bounds for an incoherent parallel plate, the minimum of the quadratic axial focus objective, the constant path of the hyperboloid fixture and Michelson contrast for complementary bars. The plate oracle checks normal incidence at 129 glass indices between 1 and 4.
+
+The wave checks cover complex multiplication, unit phase, the unnormalized two-point DFT energy identity and the fully polarized Stokes identity. These four proofs use algebra over a field. Full FFTs, complex square root branches and discretization are covered by numerical tests only. The rational cases exercise ray, transport and plate kernels.
 
 The film proofs check conservation of real field-dual flux for a propagating lossless layer and the matching condition for the normal-incidence quarter-wave reflection formula. They assume the corresponding transfer relation. Absorbing stacks, material data and spectral integration use numerical checks.
 
