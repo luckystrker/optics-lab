@@ -1,0 +1,11 @@
+# Through-focus imaging
+
+Use `schema wave_focus` and start with `examples/wave_focus.json`. The observables are pupil throughput, intensity on the optical axis relative to the clear in-focus peak and horizontal MTF in cycles/mrad. `clear_geometric_rms_mrad` and `clear_geometric_mtf` describe the uncoated geometric reference at the same diameter.
+
+1. For a clear pupil omit zones. Include 1000/distance_mm in focus_dpt and 0 in cycles_per_mrad. Expect unit throughput, unit MTF at zero frequency and zero geometric blur at matched focus. Diffraction reduces MTF at finer detail.
+2. Supply positive detector-weighted incident powers per spectral band. Include quadrature weights for sampled spectral densities. The model adds the complex OTFs of incoherent bands weighted by transmitted power before taking magnitude. A dark pupil returns null wave_mtf.
+3. Use concentric zones with strictly increasing outer_radius fractions ending at 1. A clear annulus uses an empty layers list. Each zone accepts [film materials](films.md). Films are illuminated at normal incidence with air on both sides. The phase excludes the air path displaced by the layers. Boundaries between zones act as ideal thin masks with no lateral coupling.
+4. Compare a clear pupil, a uniform layer and the patterned pupil at identical focus settings. At a single wavelength a uniform layer can alter throughput without changing normalized contrast. A phase step can reduce contrast even at high throughput.
+5. Increase samples at fixed diameter. Watch the thinnest zone, highest frequency and largest defocus. A defocus change of π radians or more per grid interval is rejected. Smaller steps still need convergence checks. The JSON path allows up to 512 samples per axis and 2²⁵ total input samples across focus and wavelength. Split larger sweeps or use Python.
+
+The Python function `opticslab.imaging.pupil_field` returns the complex array and pitch for [focal-plane diffraction](waves.md). For a real lens use its focal length and the appropriate image-space wavelength. The focus model here is scalar and paraxial, and assumes an axial point in air. It omits longitudinal chromatic aberration of the eye, adaptation, stray light and pupil-dependent lens aberrations.

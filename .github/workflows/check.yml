@@ -24,4 +24,6 @@ jobs:
         env:
           LEAN: ${{ github.workspace }}/formal/.toolchain/bin/lean
       - run: uv run --locked python benchmarks/wave.py
+      - run: uv run --locked python benchmarks/films.py
+      - run: uv run --locked python benchmarks/coated_focus.py
       - run: uv build --wheel

@@ -7,7 +7,8 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from opticslab.jobs import OPERATIONS, simulate
+from opticslab.cli import encode
+from opticslab.jobs import ADAPTER, OPERATIONS, simulate
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,6 +42,12 @@ def test_discovery():
 def test_example(name):
     request = example(name)
     assert request["operation"] == name
+    # Compare canonical encodings, since 0 and 0.0 compare equal in Python
+    # but would change the request hash on replay.
+    canonical = encode(ADAPTER.validate_python(request).model_dump())
+    assert (
+        encode(ADAPTER.validate_python(json.loads(canonical)).model_dump()) == canonical
+    )
     data = simulate(request)
     assert json.loads(json.dumps(data, allow_nan=False)) == data
 

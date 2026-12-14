@@ -36,6 +36,8 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [propagate](examples/propagate.json) | Complex field, pitch, wavelength, distance and padding | Forward field, evanescent content, squared norms and axial flux |
 | [diffraction](examples/diffraction.json) | Complex pupil, pitch, wavelength and focal length | Intensity PSF, incoherent MTF, physical sampling and Parseval ratio |
 | [polarization](examples/polarization.json) | Jones vector and sequence of optical elements | Jones and Stokes states, reflected and transmitted branches |
+| [coating](examples/coating.json) | Layer materials and thicknesses, wavelengths and angles | Complex amplitudes, polarized powers and loss by layer |
+| [wave_focus](examples/wave_focus.json) | Axial distance, coated pupil zones, spectral bands, focus and angular frequencies | Throughput, relative axial intensity, wave MTF and clear geometric reference |
 | [exposure](examples/exposure.json) | Transmission samples and exposure duration in seconds | Equivalent blackout time and bounds on mean removal |
 
 Extinction uses the Beer–Lambert law. Exposure integrates linear segments under constant incident light. Missing time can be anywhere between opaque and transparent. Both operations exclude light added to the detector by the medium. See [the measurement guide](.agents/skills/optics-lab/references/medium.md).
@@ -89,6 +91,29 @@ assert abs(result.mtf[iy, ix + offset] - 0.391) < 0.001
 
 See the [sampling guide](.agents/skills/optics-lab/references/waves.md) for units, FFT boundaries and convergence, and the [polarization guide](.agents/skills/optics-lab/references/polarization.md) for phase conventions.
 
+### Coatings and focus
+
+Run the two examples to compare a quarter-wave coating with a patterned pupil.
+
+```sh
+uv run --locked optics-lab run examples/coating.json
+uv run --locked optics-lab run examples/wave_focus.json
+uv run --locked python benchmarks/coated_focus.py
+```
+
+The example with a central silica disk passes about 99.54% of the incident weighted power. At 1 cycle/mrad the in-focus MTF falls from 0.768 for the clear pupil to 0.650. The phase varies across the pupil. See the [analytic check](benchmarks/README.md#coated-pupil), [material formats](.agents/skills/optics-lab/references/films.md) and [sampling instructions](.agents/skills/optics-lab/references/wave-focus.md).
+
+In Python, construct a film stack in incident-to-exit order. Each response reports complex flux-normalized r and t, the power fractions R, T and A and the contribution of every layer to A.
+
+```python
+from opticslab.films import Layer, silica, stack
+
+layers = [Layer(silica, 90), Layer(1.7 + 0.04j, 60)]
+s, p = stack(layers, wavelength_nm=550, angle_deg=35, n_out=1.5)
+for channel in (s, p):
+    assert abs(channel.R + channel.T + sum(channel.absorption_by_layer) - 1) < 1e-12
+```
+
 ### Coding agents
 
 The repository includes an [Optics Lab skill](.agents/skills/optics-lab/SKILL.md) with task-specific references and [agent instructions](AGENTS.md). In a compatible agent, open the repository and try this prompt.
@@ -100,8 +125,9 @@ For use outside the checkout, copy the complete `.agents/skills/optics-lab` dire
 ## Physical scope
 
 - Lengths are in mm unless marked otherwise. Ray directions point along propagation. Scene lights point toward a distant source. Visibility uses opaque surfaces, direct lighting and constant fill. Linear RGB may exceed one.
-- Interfaces are lossless and isotropic. T and R describe power. A neutral mask computes a per-ray bound. Combining independent per-ray solutions into a single optical system needs further checks.
-- The eye model is geometric and paraxial. The independent wave module accepts a sampled complex pupil. Coupling to the eye and visual adaptation remain open.
+- The single-interface operation is lossless and isotropic. T and R describe power. A neutral mask computes a per-ray bound. Combining independent per-ray solutions into a single optical system needs further checks.
+- The geometric eye and wave pupil share a paraxial focus convention. Coated zones assume normal incidence in air. The model omits visual adaptation.
+- Coherent film stacks allow passive complex indices and real exterior media. Each layer is uniform, smooth and isotropic. The incidence angle can vary across cases. No rough-surface scattering is included.
 - Scalar propagation assumes parallel planes in a homogeneous medium. Focal-plane diffraction is paraxial. Jones chains use a single fully polarized input and aligned incidence planes. The models omit polarization mixing in propagation and depolarizing materials.
 - Spectral radiance is in W/(m² sr nm). Supply the matching observer functions on the same nanometre grid. The example uses synthetic weights for a unit test. Absolute photometry requires calibrated input. No third-party spectral datasets are bundled.
 

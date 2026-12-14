@@ -1,0 +1,17 @@
+{
+  "operation": "wave_focus",
+  "pupil_mm": 3,
+  "distance_mm": 400,
+  "samples": 128,
+  "focus_dpt": [2, 2.5, 3],
+  "cycles_per_mrad": [0, 0.5, 1, 3],
+  "bands": [
+    {"wavelength_nm": 480, "weight": 1},
+    {"wavelength_nm": 550, "weight": 2},
+    {"wavelength_nm": 620, "weight": 1}
+  ],
+  "zones": [
+    {"outer_radius": 0.5, "layers": [{"thickness_nm": 200, "material": {"kind": "silica"}}]},
+    {"outer_radius": 1, "layers": []}
+  ]
+}

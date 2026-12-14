@@ -7,19 +7,19 @@ Optics Lab is a general-purpose simulation toolkit. A model is available when it
 | Area | Available | Open work and acceptance checks |
 |---|---|---|
 | Geometric optics | Planar apertures, mirrors, one dielectric interface, opaque analytic solids and shadows | Local coordinate frames and curved optical surfaces. Check reversibility, finite boundaries and grazing contacts. Return numerical failures separately from physical misses. |
-| Imaging | Geometric pupil quadrature, paraxial refocus, sampled complex pupil PSF and MTF | Connect wave and geometric models at a common pupil. Compare defocus through focus, convergence in pupil pitch and agreement in the geometric limit. |
+| Imaging | Geometric refocus, complex pupil PSF, spectral MTF through focus, concentric film masks | Compare calibrated aberrations with measured PSFs at held-out focus settings. |
 | Spectral radiometry | Sampled XYZ, single plate, bounded detector readings | Calibrated source and detector spectra with provenance. Predict held-out measurements and propagate uncertainty. |
 | Media | Homogeneous direct extinction and time integration of passive transmission | Separate absorption, scattering and emission. Check the uniform-source slab solution, phase-function normalization and a full energy budget. |
-| Wave optics | Scalar forward angular spectrum and paraxial Fourier imaging | Quantify aliasing with an independent diffraction integral. Add partial coherence and validated spectral superposition. |
-| Materials and polarization | Jones elements and single lossless Fresnel splits | Coatings, complex indices, multiple reflections, depolarization and measured scattering. Check passive power balance and benchmark normal and oblique incidence. |
+| Wave optics | Scalar angular spectrum, paraxial Fourier imaging and incoherent spectral OTF combination | Quantify aliasing with an independent diffraction integral. Add partial coherence. |
+| Materials and polarization | Jones elements, coherent stacks, complex indices, multiple reflections and individual layer losses | Mixed coherent and incoherent layers, depolarization and measured scattering. Compare independent reflectance spectra. |
 | Time | Finite exposure bounds for a constant probe | Time-varying input, moving geometry, detector integration and impulse response. Check step and impulse limits, order of events and convergence in time. |
 | Thermal and mechanical effects | Planned | Thermal expansion and rigid mounts. Verify uniform heating, zero-load recovery and frame invariance. |
 | Tolerances | Planned | Seeded correlated variation and sensitivities. Recover analytic means and covariances before reporting yield estimates. |
 
 ## Next integration checkpoints
 
-1. Couple a sampled pupil to the focus model. Use monochromatic ideal and aberrated cases at multiple wavelengths. Keep geometric and diffraction predictions separately inspectable.
-2. Add absorbing and emitting layers with explicit incident and outgoing flux, then a lossless thin-film stack with phase. Exercise transparent, opaque and zero-thickness limits.
+1. Extend [coated pupils](benchmarks/README.md#coated-pupil) to calibrated aberration maps. Compare with clear and phase-only controls.
+2. Add scattering and emission to bulk media. Keep coherent film amplitudes and radiometric transport distinct. Check transparent, optically thick and zero-thickness limits.
 3. Add a reusable validation report with model version, dataset license, calibrated inputs, held-out rows, uncertainty and residuals. Keep examples independent of private downstream fixtures.
 
 ## Verification

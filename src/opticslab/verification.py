@@ -52,6 +52,8 @@ REQUIRED = {
     "plate_balance",
     "wave_modulus",
     "wave_phase",
+    "film_flux",
+    "quarter_match",
     "stokes_pure",
     "wave_butterfly",
 }

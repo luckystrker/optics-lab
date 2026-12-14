@@ -1,6 +1,6 @@
 ---
 name: optics-lab
-description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, neutral masks, paraxial focus, spectral photometry, beam extinction, time-resolved transmission, diffraction, PSF, MTF, complex fields or Jones polarization. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
+description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, neutral masks, paraxial focus, spectral photometry, beam extinction, time-resolved transmission, diffraction, PSF, MTF, complex fields, Jones polarization, thin-film coatings, complex indices or polychromatic focus. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
 ---
 
 # Optics Lab
@@ -20,6 +20,8 @@ Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository ro
 - [Extinction and exposure](references/medium.md) for path loss, pulse integration and missing time.
 - [Waves and diffraction](references/waves.md) for angular spectra, complex pupils, sampling, PSF and MTF.
 - [Polarization](references/polarization.md) for Jones vectors, retarders, Stokes output and Fresnel phase.
+- [Coatings](references/films.md) for dispersion, interference and absorption in individual layers.
+- [Through-focus imaging](references/wave-focus.md) for coated pupils, spectral weighting and the geometric reference.
 - [Replays and verification](references/verification.md) for multiple runs, failures, numerical checks or Lean.
 
 The lab computes idealized models. A favorable simulation alone cannot establish measured performance.

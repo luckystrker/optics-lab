@@ -1,0 +1,10 @@
+{
+  "operation": "coating",
+  "n_in": 1,
+  "n_out": 2.25,
+  "wavelength_nm": [450, 600, 750],
+  "angles_deg": [0, 40],
+  "layers": [
+    {"thickness_nm": 100, "material": {"kind": "constant", "n": 1.5}}
+  ]
+}

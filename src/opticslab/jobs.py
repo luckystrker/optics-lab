@@ -12,7 +12,7 @@ from pydantic import (
     model_validator,
 )
 
-from . import eye, medium, photometry, polarization, transport, wave
+from . import eye, films, imaging, medium, photometry, polarization, transport, wave
 from .interface import boundary, reflect
 from .scene import Solid, unit
 
@@ -28,7 +28,9 @@ Angles = Annotated[
 
 
 class Model(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    model_config = ConfigDict(
+        extra="forbid", allow_inf_nan=False, validate_default=True
+    )
 
 
 class Interface(Model):
@@ -432,6 +434,152 @@ class Polarization(Model):
         return {"input": initial, "steps": steps, "output": _state(field)}
 
 
+class FixedIndex(Model):
+    kind: Literal["constant"]
+    n: Positive
+    k: Nonnegative = 0.0
+
+
+class OpticalTable(Model):
+    kind: Literal["table"]
+    wavelength_nm: Annotated[list[Positive], Field(min_length=2)]
+    n: list[Positive]
+    k: list[Nonnegative]
+
+
+class Silica(Model):
+    kind: Literal["silica"]
+
+
+class Film(Model):
+    thickness_nm: Nonnegative
+    material: Annotated[FixedIndex | OpticalTable | Silica, Field(discriminator="kind")]
+
+    def layer(self):
+        m = self.material
+        if isinstance(m, FixedIndex):
+            index = complex(m.n, m.k)
+        elif isinstance(m, Silica):
+            index = films.silica
+        else:
+            index = films.Dispersion(
+                tuple(m.wavelength_nm),
+                tuple(complex(n, k) for n, k in zip(m.n, m.k, strict=True)),
+            )
+        return films.Layer(index, self.thickness_nm)
+
+
+def _coefficients(r):
+    return {
+        "r": [r.r.real, r.r.imag],
+        "t": [r.t.real, r.t.imag],
+        "R": r.R,
+        "T": r.T,
+        "A": r.A,
+        "absorption_by_layer": list(r.absorption_by_layer),
+    }
+
+
+class Coating(Model):
+    """Spectral reflectance, transmission, absorption and phase of coherent films."""
+
+    operation: Literal["coating"]
+    n_in: Positive
+    n_out: Positive
+    wavelength_nm: Annotated[list[Positive], Field(min_length=1)]
+    angles_deg: Annotated[
+        list[Annotated[StrictFloat, Field(gt=-90, lt=90)]], Field(min_length=1)
+    ]
+    layers: list[Film]
+
+    @model_validator(mode="after")
+    def check_stack(self):
+        for film in self.layers:
+            layer = film.layer()
+            for w in self.wavelength_nm:
+                layer.at(w)
+        if any(abs(np.sin(np.deg2rad(a))) == 1 for a in self.angles_deg):
+            raise ValueError("Incidence rounds to grazing")
+        return self
+
+    def solve(self):
+        layers = [f.layer() for f in self.layers]
+        rows = []
+        for w in self.wavelength_nm:
+            for a in self.angles_deg:
+                s, p = films.stack(layers, w, a, n_in=self.n_in, n_out=self.n_out)
+                rows.append(
+                    {
+                        "wavelength_nm": w,
+                        "angle_deg": a,
+                        "s": _coefficients(s),
+                        "p": _coefficients(p),
+                        "unpolarized": {
+                            "R": (s.R + p.R) / 2,
+                            "T": (s.T + p.T) / 2,
+                            "A": (s.A + p.A) / 2,
+                        },
+                    }
+                )
+        return {"samples": rows}
+
+
+class Band(Model):
+    wavelength_nm: Positive
+    weight: Positive
+
+
+class PupilZone(Model):
+    outer_radius: Annotated[StrictFloat, Field(gt=0, le=1)]
+    layers: list[Film]
+
+    def zone(self):
+        return imaging.Zone(self.outer_radius, tuple(f.layer() for f in self.layers))
+
+
+class WaveFocus(Model):
+    """Contrast through focus for a spectrally weighted, optionally coated pupil."""
+
+    operation: Literal["wave_focus"]
+    pupil_mm: Positive
+    distance_mm: Positive
+    samples: Annotated[int, Field(strict=True, ge=8, le=512)] = 128
+    focus_dpt: Annotated[list[Nonnegative], Field(min_length=1, max_length=512)]
+    cycles_per_mrad: Annotated[list[Nonnegative], Field(min_length=1, max_length=128)]
+    bands: Annotated[list[Band], Field(min_length=1)]
+    zones: Annotated[list[PupilZone], Field(min_length=1)] = Field(
+        default_factory=lambda: [PupilZone(outer_radius=1, layers=[])]
+    )
+
+    @model_validator(mode="after")
+    def check_grid(self):
+        if self.samples**2 * len(self.bands) * len(self.focus_dpt) > 2**25:
+            raise ValueError("Split the focus sweep into smaller batches")
+        zones = tuple(z.zone() for z in self.zones)
+        worst = max(self.focus_dpt, key=lambda d: abs(d - 1000 / self.distance_mm))
+        for band in self.bands:
+            imaging.pupil_field(
+                self.pupil_mm,
+                self.samples,
+                band.wavelength_nm,
+                self.distance_mm,
+                worst,
+                zones=zones,
+            )
+        return self
+
+    def solve(self):
+        return imaging.through_focus(
+            self.pupil_mm,
+            self.samples,
+            self.distance_mm,
+            self.focus_dpt,
+            self.cycles_per_mrad,
+            [(b.wavelength_nm, b.weight) for b in self.bands],
+            zones=tuple(z.zone() for z in self.zones),
+        )
+
+
 Request = Annotated[
     Interface
     | Mirror
@@ -444,7 +592,9 @@ Request = Annotated[
     | Exposure
     | Propagate
     | Diffraction
-    | Polarization,
+    | Polarization
+    | Coating
+    | WaveFocus,
     Field(discriminator="operation"),
 ]
 ADAPTER = TypeAdapter(Request)
@@ -463,6 +613,8 @@ OPERATIONS = {
         Propagate,
         Diffraction,
         Polarization,
+        Coating,
+        WaveFocus,
     )
 }
 

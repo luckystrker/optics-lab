@@ -353,4 +353,26 @@ theorem stokes_pure (a b c d : K) :
     (a^2+b^2-(c^2+d^2))^2 + (2*(a*c+b*d))^2 + (2*(a*d-b*c))^2 := by
   grind
 
+/-- A lossless propagating film conserves the real field-dual flux.
+    The dual (u + i v) is divided by the positive real layer admittance. -/
+theorem film_flux (a b u v c s : K) (unit : c^2+s^2 = 1) :
+    (c*a+s*v)*(c*u+s*b) + (c*b-s*u)*(c*v-s*a) = a*u+b*v := by
+  have eq : (c*a+s*v)*(c*u+s*b) + (c*b-s*u)*(c*v-s*a) =
+      (c^2+s^2)*(a*u+b*v) := by grind
+  rw [eq, unit]
+  grind
+
+/-- Zero of the normal-incidence quarter-wave reflection formula. -/
+theorem quarter_match (a b n : K) (nz : a*b+n^2 ≠ 0) :
+    (a*b-n^2)/(a*b+n^2) = 0 ↔ n^2 = a*b := by
+  have eq : (a*b-n^2)/(a*b+n^2)*(a*b+n^2) = a*b-n^2 := Field.div_mul_cancel nz
+  constructor
+  · intro h
+    rw [h] at eq
+    grind
+  · intro h
+    have zero : a*b-n^2 = 0 := by grind
+    rw [zero, Field.div_eq_mul_inv]
+    grind
+
 end Optics

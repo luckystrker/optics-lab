@@ -193,7 +193,7 @@ wheels = [
 
 [[package]]
 name = "optics-lab"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "." }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -205,6 +205,7 @@ dependencies = [
 dev = [
     { name = "pytest" },
     { name = "ruff" },
+    { name = "tmm" },
 ]
 
 [package.metadata]
@@ -217,6 +218,7 @@ requires-dist = [
 dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.11" },
+    { name = "tmm", specifier = "==0.2.0" },
 ]
 
 [[package]]
@@ -436,6 +438,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/4a/3c/dd60b73985aa3fbbb6f65f12eb733ed84b27107f8fd0a4af31e2e480084e/ruff-0.17.7-py3-none-win32.whl", hash = "sha256:d2527c1c60390bea5673730609244654bec120c9360071ea1b1669b95302f884", size = 10071245, upload-time = "2026-12-10T16:23:49.226Z" },
     { url = "https://files.pythonhosted.org/packages/bf/cf/b7bba7a55c40b09c01cff8fe0da5ba57a60b6033274f5c667ad29214d009/ruff-0.17.7-py3-none-win_amd64.whl", hash = "sha256:ce9915aa189ff1155a9c63b3fd65127735e7b1c7029cea164fed28e26088df3a", size = 10498656, upload-time = "2026-12-10T16:23:51.684Z" },
     { url = "https://files.pythonhosted.org/packages/9c/64/e14116aa82a3e2e5feb818f4f7d5cacc368b27b853726528218934ce5c51/ruff-0.17.7-py3-none-win_arm64.whl", hash = "sha256:cc801abca6532236c7786cb54197dad6b173157af6e4da5b48706e25e2693b9d", size = 9991573, upload-time = "2026-12-10T16:23:54.246Z" },
+]
+
+[[package]]
+name = "tmm"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/7c/6ba055c61c04cf5b1b73cb91407c220b0f1712e3bad4f14edf4a4f9af9b4/tmm-0.2.0.tar.gz", hash = "sha256:2982683aab12b5bb1ee9910a44d7c6421885ab581d22bebb615351dd70cb8ced", size = 285450, upload-time = "2024-11-26T18:53:54.412Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/64/1c/bd81a37ff4db724957159e3d4badaa1c639e7f6465d541e307bc3fac669e/tmm-0.2.0-py3-none-any.whl", hash = "sha256:f0cde811e0785b2c13887e8d12a4d089d028d3b19c67ae280f97587ad557f724", size = 285393, upload-time = "2024-11-26T18:53:52.851Z" },
 ]
 
 [[package]]
