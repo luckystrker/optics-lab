@@ -1,6 +1,6 @@
 ---
 name: optics-lab
-description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, 3D optical assemblies, aspheres, cemented lenses, rough refraction, interferometers, detector images, stray light, neutral masks, paraxial focus, spectral photometry, beam extinction, absorption, volume emission, multiple scattering, rough dielectric BRDF, partial spatial coherence, time-resolved transmission, diffraction, PSF, MTF, complex fields, Jones polarization, thin-film coatings, complex indices or polychromatic focus. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
+description: Run and verify Optics Lab JSON simulations for refraction, mirrors, apertures, scene visibility, hybrid ray-wave transport, spectral scenes, detector quantum efficiency, manufacturing tolerances, 3D optical assemblies, aspheres, cemented lenses, rough refraction, interferometers, detector images, stray light, neutral masks, paraxial focus, spectral photometry, beam extinction, absorption, volume emission, multiple scattering, rough dielectric BRDF, partial spatial coherence, time-resolved transmission, diffraction, PSF, MTF, complex fields, Jones polarization, thin-film coatings, complex indices or polychromatic focus. Use for preparing requests, comparing sweeps, interpreting results and checking the lab's Lean proofs.
 ---
 
 # Optics Lab
@@ -18,6 +18,9 @@ Use `optics-lab` from PATH, or `uv run --locked optics-lab` at the repository ro
 - [3D power transport](references/scene3d.md) for optical assemblies, material boundaries, detector pixels and path filters.
 - [Scenes and masks](references/scenes.md) for hits, shadows and relative RGB.
 - [Coherent optical paths](references/wave-scene.md) for phase maps, beam splitters and interference at detectors.
+- [Hybrid transport](references/hybrid.md) for a thick lens exit pupil and conversion of fields to packets.
+- [Spectral scenes](references/spectral-scene.md) for source spectra, dispersion, sensor current and XYZ maps.
+- [Manufacturing tolerances](references/tolerances.md) for correlations, sensitivities and pass rates.
 - [Lenses](references/lenses.md) for signed sag profiles, cemented interfaces, stops and geometric versus wave focus.
 - [Focus and spectra](references/sampling.md) for pupil quadrature, frequencies and photometric units.
 - [Extinction and exposure](references/medium.md) for path loss, pulse integration and missing time.

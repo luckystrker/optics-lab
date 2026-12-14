@@ -1,0 +1,238 @@
+{
+  "operation": "tolerances",
+  "scene": {
+    "operation": "spectral_scene",
+    "scene": {
+      "operation": "hybrid",
+      "port": "handoff",
+      "wave": {
+        "operation": "wave_scene",
+        "wavelength_nm": 500,
+        "pitch_um": 5,
+        "source": {
+          "name": "input",
+          "center_mm": [
+            0,
+            0,
+            -1
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "power_w": 0.01,
+          "field": {
+            "field_real": [
+              [
+                1,
+                0,
+                -1,
+                0
+              ],
+              [
+                1,
+                0,
+                -1,
+                0
+              ],
+              [
+                1,
+                0,
+                -1,
+                0
+              ],
+              [
+                1,
+                0,
+                -1,
+                0
+              ]
+            ],
+            "field_imag": [
+              [
+                0,
+                1,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0,
+                -1
+              ]
+            ]
+          }
+        },
+        "elements": [
+          {
+            "name": "handoff",
+            "kind": "detector",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "center_mm": [
+              0,
+              0,
+              0
+            ],
+            "size_mm": [
+              0.02,
+              0.02
+            ],
+            "pixels_xy": [
+              4,
+              4
+            ]
+          }
+        ]
+      },
+      "rays": {
+        "wavelength_nm": 500,
+        "paths": 1024,
+        "elements": [
+          {
+            "kind": "block",
+            "name": "plate",
+            "center_mm": [
+              0,
+              0,
+              5
+            ],
+            "normal": [
+              -0.5,
+              0,
+              0.8660254037844386
+            ],
+            "size_mm": [
+              4.0,
+              4.0,
+              1.0
+            ],
+            "n": 1.46
+          },
+          {
+            "name": "screen",
+            "kind": "detector",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "center_mm": [
+              0.35,
+              0,
+              20
+            ],
+            "size_mm": [
+              0.32,
+              0.08
+            ],
+            "pixels_xy": [
+              32,
+              8
+            ]
+          }
+        ]
+      }
+    },
+    "wavelength_nm": [
+      450,
+      475,
+      500,
+      525,
+      550,
+      575,
+      600,
+      625,
+      650
+    ],
+    "weights": [
+      0.4,
+      0.6,
+      0.7,
+      0.9,
+      1,
+      0.95,
+      0.8,
+      0.6,
+      0.5
+    ],
+    "mode": "lines",
+    "dispersion": [
+      {
+        "path": [
+          "rays",
+          "elements",
+          0,
+          "n"
+        ],
+        "kind": "silica"
+      }
+    ],
+    "save_cube": false
+  },
+  "detector": "screen",
+  "metric": "roi_power_w",
+  "roi_xywh": [
+    11,
+    0,
+    10,
+    8
+  ],
+  "minimum": 0.005,
+  "samples": 12,
+  "repeats": 2,
+  "variables": [
+    {
+      "name": "thickness",
+      "path": [
+        "scene",
+        "rays",
+        "elements",
+        0,
+        "size_mm",
+        2
+      ],
+      "sigma": 0.04
+    },
+    {
+      "name": "sensor x",
+      "path": [
+        "scene",
+        "rays",
+        "elements",
+        1,
+        "center_mm",
+        0
+      ],
+      "sigma": 0.018
+    }
+  ],
+  "seed": 77,
+  "correlation": [
+    [
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0
+    ]
+  ]
+}

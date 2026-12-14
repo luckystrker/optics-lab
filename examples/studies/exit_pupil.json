@@ -1,0 +1,15 @@
+{
+  "operation": "wave_scene", "wavelength_nm": 550, "pitch_um": 3,
+  "source": {
+    "name": "pupil", "center_mm": [0,0,1], "normal": [0,0,1], "power_w": 1,
+    "grid_size": 128, "radius_mm": 0.12, "radial_samples": 128,
+    "lens": {
+      "kind": "lens", "name": "singlet", "center_mm": [0,0,0], "normal": [0,0,1],
+      "radius_mm": 0.4, "indices": [1.5],
+      "faces": [{"z_mm": -0.5, "curvature_per_mm": 0.25}, {"z_mm": 0.5, "curvature_per_mm": -0.25}]
+    }
+  },
+  "elements": [
+    {"name": "sensor", "kind": "detector", "center_mm": [0,0,4.32608695652], "normal": [0,0,1], "pixels_xy": [128,128], "size_mm": [0.384,0.384]}
+  ]
+}

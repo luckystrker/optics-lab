@@ -7,20 +7,20 @@ Optics Lab is a general-purpose simulation toolkit. A model is available when it
 | Area | Available | Open work and acceptance checks |
 |---|---|---|
 | Geometric optics | Local frames, ball lenses, rotational aspheres, cemented groups, finite refractive blocks, apertures, mirrors, opaque solids and shadows | Extend to inflected profiles, freeforms and nested volumes. Check reversibility, finite boundaries and grazing contacts. Return numerical failures separately from physical misses. |
-| 3D transport | Forward polarized packets, coatings, finite media, pixel detectors, filters by path and intensity-pattern sources | Add a calibrated transition between field and packet transport, with detector response and uncertainty. |
+| 3D transport | Forward polarized packets, coatings, finite media, pixel detectors, filters by path and local angular spectra from wave ports | Validate field-to-packet angular spread against measured data. Quantify window dependence and include polarization at the handoff. |
 | Imaging | Geometric refocus, complex pupil PSF, spectral MTF through focus, concentric film masks | Compare calibrated aberrations with measured PSFs at held-out focus settings. |
-| Spectral radiometry | Sampled XYZ, single plate, bounded detector readings | Calibrated source and detector spectra with provenance. Predict held-out measurements and propagate uncertainty. |
+| Spectral radiometry | Per-source lines and densities, dispersive wave and packet scenes, XYZ maps, QE currents and bounded detector readings | Calibrated source and detector spectra with provenance. Predict held-out measurements and propagate uncertainty. |
 | Media | Unscattered radiance, passive exposures, scattering and emission in slabs and finite refractive volumes | Add heterogeneous densities and measured scattering kernels. Check escape and boundary losses against independent transport solutions. |
-| Wave optics | Scalar angular spectrum, coherent 3D port networks, paraxial Fourier imaging and partial spatial coherence | Quantify aliasing with an independent diffraction integral. Add temporal coherence with delay and bandwidth controls. |
+| Wave optics | Direct thick lens pupil reconstruction, scalar angular spectrum, coherent 3D port networks, paraxial Fourier imaging and partial spatial coherence | Quantify aliasing with an independent diffraction integral. Add temporal coherence with delay and bandwidth controls. |
 | Materials and polarization | Jones elements, coherent stacks, complex indices, multiple reflections and individual layer losses. GGX reflection and rough dielectric transmission with repeated microfacet encounters | Mixed coherent and incoherent layers, depolarization and measured scattering. Compare independent reflectance spectra. |
 | Time | Finite exposure bounds for a constant probe | Time-varying input, moving geometry, detector integration and impulse response. Check step and impulse limits, order of events and convergence in time. |
 | Thermal and mechanical effects | Planned | Thermal expansion and rigid mounts. Verify uniform heating, zero-load recovery and frame invariance. |
-| Tolerances | Planned | Seeded correlated variation and sensitivities. Recover analytic means and covariances before reporting yield estimates. |
+| Tolerances | Seeded correlated Gaussian and independent uniform errors, paired sensitivities, repeat noise, pass bounds | Compare joint specifications against measured lot distributions and assembly covariance. Add rigid group perturbations and calibration uncertainty. |
 
 ## Next integration checkpoints
 
 1. Extend [coated pupils](benchmarks/README.md#coated-pupil) to calibrated aberration maps. Compare with clear and phase-only controls.
-2. Validate [interferometers, lenses and rough boundaries](benchmarks/README.md#assemblies) against measured data. Compare finite-thickness diffraction with the thin wave lens and the ray focus.
+2. Validate [interferometers, lenses and rough boundaries](benchmarks/README.md#assemblies) against measured data. Compare the [reconstructed pupil](benchmarks/README.md#coupled-studies) against measured through-focus PSFs and finite-thickness diffraction.
 3. Add a reusable validation report with model version, dataset license, calibrated inputs, held-out rows, uncertainty and residuals. Keep examples independent of private downstream fixtures.
 
 ## Verification

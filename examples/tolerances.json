@@ -1,0 +1,25 @@
+{
+  "operation": "tolerances",
+  "variables": [
+    {"name": "path error (nm)", "path":["elements",2,"delay_nm"], "sigma": 12},
+    {"name": "split ratio", "path":["elements",0,"reflectance"], "sigma": 0.02}
+  ],
+  "correlation": [[1,0.3],[0.3,1]],
+  "samples": 32, "seed": 41, "metric": "power_w", "detector": "A", "minimum": 0.4, "maximum": 0.6,
+  "scene": {
+    "operation": "wave_scene", "wavelength_nm": 500, "pitch_um": 10,
+    "source": {
+      "name": "input", "center_mm": [0,0,-5], "normal": [0,0,1], "power_w": 1,
+      "field": {"field_real": [[1,1,1,1],[1,1,1,1],[1,1,1,1],[1,1,1,1]]}
+    },
+    "elements": [
+      {"name":"split","kind":"splitter","normal":[1,0,-1],"center_mm":[0,0,0],"size_mm":[1,1]},
+      {"name":"north","kind":"mirror","normal":[1,0,-1],"center_mm":[0,0,10],"size_mm":[1,1]},
+      {"name":"delay","kind":"phase","normal":[1,0,0],"center_mm":[5,0,0],"delay_nm":125},
+      {"name":"east","kind":"mirror","normal":[1,0,-1],"center_mm":[10,0,0],"size_mm":[1,1]},
+      {"name":"join","kind":"splitter","normal":[1,0,-1],"center_mm":[10,0,10],"size_mm":[1,1]},
+      {"name":"A","kind":"detector","normal":[1,0,0],"center_mm":[15,0,10],"size_mm":[0.04,0.04],"pixels_xy":[4,4]},
+      {"name":"B","kind":"detector","normal":[0,0,1],"center_mm":[10,0,15],"size_mm":[0.04,0.04],"pixels_xy":[4,4]}
+    ]
+  }
+}

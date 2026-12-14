@@ -20,3 +20,5 @@ Run `examples/wave_scene.json`. Its two ideal 50/50 splitters form a Mach–Zehn
 Free space uses the [angular spectrum](waves.md) on the same periodic grid throughout. Enter explicit zero margins. Refine both pitch and extent, especially near hard stops. A pitch at least one wavelength keeps all sampled modes propagating. This does not certify resolution. The code checks neighboring lens and delay samples for phase jumps above π. Complex source sampling remains the caller's responsibility.
 
 Check `ledger_residual_w` against incident power, detector sums and `blocked_w`. This is a paraxial, discrete squared-amplitude convention. Do not interpret it as exact electromagnetic flux at high numerical aperture. This solver has no cavity feedback, depolarization, scattering medium or interference between different wavelengths.
+
+For a thick lens before the wave network, or a downstream packet stage, see [hybrid transport](hybrid.md). Include rejected pupil power in the energy balance.

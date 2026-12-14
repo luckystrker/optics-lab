@@ -1,0 +1,16 @@
+{
+  "operation": "spectral_scene",
+  "mode": "density",
+  "wavelength_nm": [450,500,550,600,650],
+  "weights": [0.4,0.7,1,0.8,0.5],
+  "quantum_efficiency": {"sensor": [0.3,0.45,0.65,0.55,0.4]},
+  "dispersion": [{"kind":"silica","path":["elements",0,"n"]}],
+  "scene": {
+    "operation": "scene3d", "wavelength_nm": 550, "paths": 4096,
+    "beams": [{"name": "probe", "center_mm": [0,0,0], "normal": [0,0,1], "power_w": 0.01}],
+    "elements": [
+      {"kind":"block","name":"plate","center_mm":[0,0,5],"normal":[0,0,1],"size_mm":[5,5,1],"n":1.46},
+      {"kind":"detector","name":"screen","normal":[0,0,1],"center_mm":[0,0,10],"size_mm":[1,1],"pixels_xy":[1,1]}
+    ]
+  }
+}

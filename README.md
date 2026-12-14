@@ -31,6 +31,9 @@ You can also install from a checkout with `python -m pip install .` inside a vir
 | [scene](examples/scene.json) | Boxes or clipped ellipsoids, light and camera rays | First hits, distances, hard shadows and linear RGB |
 | [scene3d](examples/scene3d.json) | Beams, finite materials, films, panels and pixel detectors | Forward power transport, route images, event counts and a power budget |
 | [wave_scene](examples/wave_scene.json) | Monochromatic complex source, aligned 3D ports, mirrors, splitters and phase delays | Interference, complex detector fields, irradiance and power by segment |
+| [hybrid](examples/hybrid.json) | Named wave detector, optional FFT window and downstream 3D assembly | Direction cosines, power at the handoff, packet images and a joint energy ledger |
+| [spectral_scene](examples/spectral_scene.json) | Wave, packet or hybrid system, spectra, material curves, optional observer and QE | Integrated irradiance, optional spectral cube, XYZ, flux and sensor currents |
+| [tolerances](examples/tolerances.json) | Optical scene, variation distributions, correlations and acceptance limits | Paired sensitivities, trial outcomes, process and sampling spread, pass rate bounds |
 | [mask](examples/mask.json) | Background and target in linear RGB | Maximum neutral transmission, required addition and excess |
 | [focus](examples/focus.json) | Pupil diameter, depth, focus grid and frequencies | Geometric RMS blur and horizontal MTF |
 | [spectrum](examples/spectrum.json) | Wavelengths, spectral radiance and observer weights | XYZ, luminance and chromaticity |
@@ -135,6 +138,21 @@ for delay in (0, 125, 250):
 
 At 500 nm, the expected sequence is 0, 0.5 and 1 W. See the [control calculations](benchmarks/README.md#assemblies).
 
+## From an exit pupil to production tolerances
+
+```sh
+uv run --locked optics-lab run examples/studies/exit_pupil.json --out runs/pupil
+uv run --locked optics-lab run examples/hybrid.json --out runs/grating
+uv run --locked optics-lab run examples/spectral_scene.json --out runs/bands
+uv run --locked optics-lab run examples/studies/production.json --out runs/study
+uv run --locked python benchmarks/studies.py
+```
+
+[Hybrid transport](.agents/skills/optics-lab/references/hybrid.md) can start with refracted rays through a centered thick lens and reconstruct a scalar pupil before focus. A wave detector can also launch unpolarized packets by sampling its angular spectrum. Coherence ends at this handoff. Compare window widths and sampling refinements before inferring angular resolution.
+
+The [combined example](examples/studies/production.json) sends nine lines through a periodic field ramp and tilted glass plate onto a detector with 10 µm pixels. A [spectral request](.agents/skills/optics-lab/references/spectral-scene.md) evaluates each wavelength separately. A [tolerance study](.agents/skills/optics-lab/references/tolerances.md) varies plate thickness and sensor position, measuring collected power in ten columns. The 5 mW limit and both standard deviations are synthetic. The small example exercises the workflow. Use more samples and independent measurements for process estimates. See [verification](benchmarks/README.md#coupled-studies).
+
+
 ### Sampled fields
 
 Use [wave optics](src/opticslab/wave.py) directly for large NumPy arrays. This example calculates the incoherent modulation transfer at 24 cycles/mm, half the theoretical cutoff of the lens.
@@ -215,7 +233,7 @@ For use outside the checkout, copy the complete `.agents/skills/optics-lab` dire
 - Coherent film stacks allow passive complex indices and real exterior media. Each layer is uniform, smooth and isotropic. The incidence angle can vary across cases. No rough-surface scattering is included.
 - The standalone slab has open faces. In `scene3d`, separated homogeneous blocks and spheres support refractive boundaries, thin films, absorption, emission and scattering. For multiple GGX encounters specify `rough_alpha` on a solid or a lens face. The legacy `rough` panel models one microfacet bounce. The remaining rough-surface power has an explicit untracked category.
 - Each `scene3d` request uses one wavelength and analog Monte Carlo in air. Jones polarization follows each packet until a depolarizing bulk scatter. A coherent source pattern can set the launch intensity. The solver omits interference between separate ray paths.
-- `wave_scene` uses coherent scalar propagation on periodic square grids and centered, acyclic paths. Its lens model is a thin phase plate. Interference in a volume containing rough or scattering materials remains outside this model.
+- `wave_scene` uses coherent scalar propagation on periodic square grids and centered, acyclic paths. Each in-network lens acts as a thin phase plate. The optional ray pupil follows only the direct transmitted branch of a centered lens. Interference in a volume containing rough or scattering materials remains outside this model.
 - Partial spatial coherence uses scalar fields at one frequency. The user supplies their statistical correlations.
 - Scalar propagation assumes parallel planes in a homogeneous medium. Focal-plane diffraction is paraxial. Jones chains use a single fully polarized input and aligned incidence planes. The models omit polarization mixing in propagation and depolarizing materials.
 - Spectral radiance is in W/(m² sr nm). Supply the matching observer functions on the same nanometre grid. The example uses synthetic weights for a unit test. Absolute photometry requires calibrated input. No third-party spectral datasets are bundled.

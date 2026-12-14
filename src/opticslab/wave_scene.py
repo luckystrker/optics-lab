@@ -4,7 +4,7 @@ from graphlib import CycleError, TopologicalSorter
 
 import numpy as np
 
-from . import asphere, wave
+from . import asphere, pupil, wave
 from .geometry3d import EPS, frame
 from .scene import unit
 
@@ -131,7 +131,7 @@ def layout(job):
     for i, point in enumerate(points):
         if np.any(np.linalg.norm(points[:i] - point, axis=1) <= EPS):
             raise ValueError("Coincident optical port centers")
-    if not source.field.samples().any():
+    if hasattr(source, "field") and not source.field.samples().any():
         raise ValueError("A dark field cannot supply incident power")
     if job.samples**2 * len(nodes) > 2**23:
         raise ValueError("Wave network exceeds the grid budget")
@@ -187,11 +187,17 @@ def _power(a):
 def solve(job):
     nodes, incoming, edges, order = layout(job)
     source = job.source
-    field = source.field.samples()
+    if hasattr(source, "lens"):
+        field, profile = pupil.trace(job)
+        direct = source.power_w * profile["direct_fraction"]
+    else:
+        profile = None
+        field = source.field.samples()
+        direct = source.power_w
     norm = _power(field)
     if not 0 < norm < np.inf:
         raise ValueError("Source power outside numeric range")
-    field = field / np.sqrt(norm) * np.sqrt(source.power_w)
+    field = field / np.sqrt(norm) * np.sqrt(direct)
     first = next(key for key in edges if key[0] == source.name)
     fields = {first: field}
     screens, losses, legs = {}, {}, []
@@ -233,11 +239,18 @@ def solve(job):
                 key = name, receiver
                 arm = _align(arrival * mask * weight, axes, edges[key][1])
                 fields[key] = fields.get(key, 0) + arm
-    total = sum(v["power_w"] for v in screens.values()) + sum(losses.values())
+    total = (
+        source.power_w
+        - direct
+        + sum(v["power_w"] for v in screens.values())
+        + sum(losses.values())
+    )
     if fields or not np.isclose(total, source.power_w, rtol=1e-9, atol=0):
         raise ArithmeticError("Wave port power budget failed")
     return dict(
         detectors=screens,
+        ray_pupil=profile,
+        pupil_rejected_w=source.power_w - direct,
         blocked_w=losses,
         legs=legs,
         launched_w=source.power_w,

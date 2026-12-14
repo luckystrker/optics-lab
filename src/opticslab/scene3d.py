@@ -37,10 +37,12 @@ def _beam_half(beam):
     return [(nx // 2) * dx / 1000, (ny // 2) * dy / 1000, 0.0]
 
 
-def prepare(job):
+def prepare(job, entrance=None):
     """Check all geometry, source bounds and material domains before tracing."""
     items = job.elements
     names = [obj.name for obj in [*items, *job.beams]]
+    if entrance is not None:
+        names.append(entrance.name)
     if len(set(names)) != len(names):
         raise ValueError("Beam and element names must be distinct")
     shapes = [Shape.from_item(obj) for obj in items]
@@ -74,6 +76,10 @@ def prepare(job):
     if pixels > 2**20:
         raise ValueError("Too many detector and route pixels")
     sources = []
+    if entrance is not None:
+        if any(not entrance.support.separated(s) for s in shapes):
+            raise ValueError("Wave handoff must be clear of all downstream elements")
+        sources.append((entrance, -1, entrance.power_w))
     for beam in job.beams:
         basis = frame(beam.normal, beam.x_axis)
         if beam.polarization:
@@ -113,6 +119,8 @@ def prepare(job):
 
 def _launch(source, j, shapes, size, rng):
     if j < 0:
+        if hasattr(source, "sample"):
+            return source.sample(size, rng)
         x, y, z = frame(source.normal, source.x_axis)
         d = np.tile(z, (size, 1))
         if source.pattern:
@@ -406,9 +414,18 @@ class _Batch:
         )
 
 
-def trace(job):
+def trace(job, entrance=None):
     """Run a validated jobs.Scene3D request, with one independent batch per source."""
-    shapes, sources = prepare(job)
+    shapes, sources = prepare(job, entrance)
+    return _run(job, shapes, sources)
+
+
+def dark(job):
+    """Detector and route grids for a completely dark hybrid port."""
+    return _run(job, [], [])
+
+
+def _run(job, shapes, sources):
     streams = np.random.SeedSequence(job.seed).spawn(len(sources))
     images = {
         obj.name: np.zeros(obj.pixels_xy[::-1])

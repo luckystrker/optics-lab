@@ -131,3 +131,15 @@ For a finite solid the model follows the [Smith multiple-scattering construction
 - At normal incidence with α = 0.65 and indices 1 and 1.5, integrate over slope quantile u with slope α√(u/(1 − u)). For one transmitted interaction, average escape over uniform height to obtain 1/(1 + Λ) in the outgoing medium. Direct quadrature predicted 92.606% and 65,536 packets gave 92.685%. Including further encounters yielded 97.481% transmission.
 - With cosine-weighted directions from both sides at α = 0.45, compare n₁²T₁₂ and n₂²T₂₁. The difference was 1.88 combined sampling standard errors. CI allows five for this and the first-order check.
 - The [finite window](../examples/assemblies/rough_window.json) collected 14.00% at the front and 82.61% at the back. The remaining 3.39% escaped the two finite detectors. No sample reached either event cap. This control uses the new finite solid. The legacy reflection-only panel in the earlier combined scene retains its explicit untracked category.
+
+## Coupled studies
+
+Run `uv run --locked python benchmarks/studies.py` from the checkout. The controls compare predictions with analytic limits, without measurements or external data files.
+
+| Case | Independent reference | Typical result | Acceptance |
+|---|---|---|---|
+| Uniform disk through a symmetric 1 mm thick lens, R = ±4 mm, n = 1.5 | Paraxial back focal length 3.826087 mm, Airy encircled fraction 0.8378 at 11.666 µm | 0.8380 on a 3 µm grid | Absolute error below 0.025 and direct fraction within 0.00001 of 0.9216 |
+| 20 µm ramp, plate tilted by 30°, pixel pitch 10 µm | Grating equation followed by lateral displacement through parallel faces at 450 and 650 nm | Centroid offsets about −2.09 and −0.11 µm | Absolute error below half a pixel at both ends |
+| 32 interferometers with correlated delay and splitter errors | Output power 0.5 − √(R(1−R)) cos(2π delay/λ) in W | Maximum discrepancy below 10⁻¹⁴ W | Below 10⁻¹¹ W in every trial |
+
+The focal comparison is a small-angle check. The plate reference uses rounded silica indices and the incident grid's actual centroid. The interferometer checks each sampled configuration. The tests separately check input covariance, invalid builds and detector units. These checks do not establish calibration or a manufacturing yield.

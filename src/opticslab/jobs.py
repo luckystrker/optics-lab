@@ -7,6 +7,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictBool,
     StrictFloat,
     TypeAdapter,
     model_validator,
@@ -16,12 +17,16 @@ from . import (
     coherence,
     eye,
     films,
+    hybrid,
     imaging,
     medium,
     photometry,
     polarization,
+    pupil,
     rough,
     scene3d,
+    spectral,
+    tolerances,
     transport,
     volume,
     wave,
@@ -878,10 +883,7 @@ class Route(Model):
     detector: str
 
 
-class Scene3D(Model):
-    """Trace power from beams and finite emitting media through 3D optics to pixel detectors."""
-
-    operation: Literal["scene3d"]
+class RayStage(Model):
     max_facet_hits: Annotated[int, Field(strict=True, ge=1, le=512)] = 64
     routes: Annotated[list[Route], Field(max_length=16)] = Field(default_factory=list)
     wavelength_nm: Positive = Field(description="Vacuum wavelength for this band")
@@ -890,6 +892,12 @@ class Scene3D(Model):
     paths: Annotated[int, Field(strict=True, ge=2, le=262144)] = 16384
     max_events: Annotated[int, Field(strict=True, ge=1, le=1024)] = 64
     seed: Annotated[int, Field(strict=True, ge=0)] = 0
+
+
+class Scene3D(RayStage):
+    """Trace power from beams and finite emitting media through 3D optics to pixel detectors."""
+
+    operation: Literal["scene3d"]
 
     @model_validator(mode="after")
     def check_layout(self):
@@ -903,6 +911,14 @@ class Scene3D(Model):
 class WaveSource(Oriented):
     power_w: Positive
     field: FieldGrid
+
+
+class RayPupil(Oriented):
+    power_w: Positive
+    lens: Lens
+    radius_mm: Positive
+    grid_size: Annotated[int, Field(strict=True, ge=8, le=512)]
+    radial_samples: Annotated[int, Field(strict=True, ge=16, le=4096)] = 256
 
 
 class Splitter(Panel):
@@ -927,12 +943,16 @@ class WaveScene(Model):
     operation: Literal["wave_scene"]
     wavelength_nm: Positive
     pitch_um: Positive
-    source: WaveSource
+    source: WaveSource | RayPupil
     elements: Annotated[list[WaveElement], Field(min_length=1, max_length=64)]
 
     @property
     def samples(self):
-        return self.source.field.shape()[0]
+        return (
+            self.source.field.shape()[0]
+            if isinstance(self.source, WaveSource)
+            else self.source.grid_size
+        )
 
     @property
     def width_mm(self):
@@ -940,16 +960,134 @@ class WaveScene(Model):
 
     @model_validator(mode="after")
     def check_layout(self):
-        n, m = self.source.field.shape()
+        n, m = (
+            self.source.field.shape()
+            if isinstance(self.source, WaveSource)
+            else (self.samples,) * 2
+        )
         if n != m or n > 512:
             raise ValueError(
                 "Wave source needs a square field up to 512 samples across"
             )
+        if isinstance(self.source, RayPupil):
+            pupil.trace(self)
         wave_scene.layout(self)
         return self
 
     def solve(self):
         return wave_scene.solve(self)
+
+
+class Hybrid(Model):
+    """Transfer local angular spectra from a coherent port to a 3D packet scene."""
+
+    operation: Literal["hybrid"]
+    wave: WaveScene
+    port: str
+    rays: RayStage
+    window: Annotated[int, Field(strict=True, ge=4, le=512)] | None = None
+
+    @model_validator(mode="after")
+    def check_layout(self):
+        hybrid.prepare(self)
+        return self
+
+    def solve(self):
+        return hybrid.solve(self)
+
+
+ParamPath = Annotated[
+    list[str | Annotated[int, Field(strict=True, ge=0)]],
+    Field(min_length=1, max_length=20),
+]
+OpticalScene = Annotated[Scene3D | WaveScene | Hybrid, Field(discriminator="operation")]
+
+
+class VaryByBand(Model):
+    kind: Literal["values", "offset"]
+    path: ParamPath
+    values: list[StrictFloat]
+
+
+class SilicaByBand(Model):
+    kind: Literal["silica"]
+    path: ParamPath
+
+
+class SpectralScene(Model):
+    """Integrate incoherent bands through a wave, packet or hybrid optical scene."""
+
+    operation: Literal["spectral_scene"]
+    scene: OpticalScene
+    mode: Literal["density", "lines"]
+    wavelength_nm: Annotated[list[Positive], Field(min_length=1, max_length=1024)]
+    weights: list[Nonnegative]
+    source_weights: dict[str, list[Nonnegative]] = Field(default_factory=dict)
+    dispersion: list[
+        Annotated[VaryByBand | SilicaByBand, Field(discriminator="kind")]
+    ] = Field(default_factory=list)
+    quantum_efficiency: dict[str, list[Fraction]] = Field(default_factory=dict)
+    cmf_xyz: list[RGB] | None = None
+    save_cube: StrictBool = False
+
+    @model_validator(mode="after")
+    def check_bands(self):
+        for _ in spectral.bands(self):
+            pass
+        return self
+
+    def solve(self):
+        return spectral.solve(self)
+
+
+class Variation(Model):
+    name: Annotated[str, Field(min_length=1)]
+    path: ParamPath
+    sigma: Positive
+    distribution: Literal["normal", "uniform"] = "normal"
+
+
+class Tolerances(Model):
+    """Estimate manufacturing variation with paired sensitivities and replicated packet noise."""
+
+    operation: Literal["tolerances"]
+    scene: Annotated[
+        Scene3D | WaveScene | Hybrid | SpectralScene, Field(discriminator="operation")
+    ]
+    variables: Annotated[list[Variation], Field(min_length=1, max_length=32)]
+    correlation: list[list[StrictFloat]] | None = None
+    samples: Annotated[int, Field(strict=True, ge=2, le=4096)] = 32
+    repeats: Annotated[int, Field(strict=True, ge=2, le=32)] = 3
+    step_sigma: Annotated[StrictFloat, Field(gt=0, le=10)] = 1.0
+    seed: Annotated[int, Field(strict=True, ge=0)] = 0
+    detector: str
+    metric: Literal[
+        "power_w",
+        "centroid_x_mm",
+        "centroid_y_mm",
+        "rms_radius_mm",
+        "roi_power_w",
+        "current_a",
+        "luminous_flux_lm",
+    ]
+    channel: str | None = None
+    roi_xywh: (
+        Annotated[
+            list[Annotated[int, Field(strict=True, ge=0)]],
+            Field(min_length=4, max_length=4),
+        ]
+        | None
+    ) = None
+    minimum: StrictFloat | None = None
+    maximum: StrictFloat | None = None
+
+    @model_validator(mode="after")
+    def check_study(self):
+        tolerances.validate(self)
+        return self
+
+    def solve(self):
+        return tolerances.solve(self)
 
 
 Request = Annotated[
@@ -972,7 +1110,10 @@ Request = Annotated[
     | Rough
     | Coherence
     | Scene3D
-    | WaveScene,
+    | WaveScene
+    | Hybrid
+    | SpectralScene
+    | Tolerances,
     Field(discriminator="operation"),
 ]
 ADAPTER = TypeAdapter(Request)
@@ -999,6 +1140,9 @@ OPERATIONS = {
         Coherence,
         Scene3D,
         WaveScene,
+        Hybrid,
+        SpectralScene,
+        Tolerances,
     )
 }
 

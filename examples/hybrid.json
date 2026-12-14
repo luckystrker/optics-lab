@@ -1,0 +1,23 @@
+{
+  "operation": "hybrid",
+  "port": "handoff",
+  "wave": {
+    "operation": "wave_scene", "wavelength_nm": 500, "pitch_um": 5,
+    "source": {
+      "name": "input", "center_mm": [0,0,-1], "normal": [0,0,1], "power_w": 1,
+      "field": {
+        "field_real": [[1,0,-1,0],[1,0,-1,0],[1,0,-1,0],[1,0,-1,0]],
+        "field_imag": [[0,1,0,-1],[0,1,0,-1],[0,1,0,-1],[0,1,0,-1]]
+      }
+    },
+    "elements": [
+      {"name":"handoff","kind":"detector","normal":[0,0,1],"center_mm":[0,0,0],"size_mm":[0.02,0.02],"pixels_xy":[4,4]}
+    ]
+  },
+  "rays": {
+    "wavelength_nm": 500, "paths": 4096,
+    "elements": [
+      {"name":"screen","kind":"detector","normal":[0,0,1],"center_mm":[0.5,0,20],"size_mm":[0.5,0.1],"pixels_xy":[25,5]}
+    ]
+  }
+}
