@@ -36,8 +36,9 @@ jobs:
       - run: uv build --wheel --out-dir "$RUNNER_TEMP/publish"
       - name: Replay every CLI example from the installed wheel
         run: |
-          uv venv "$RUNNER_TEMP/optics-wheel" --python .venv/bin/python
-          uv pip install --offline --python "$RUNNER_TEMP/optics-wheel/bin/python" "$RUNNER_TEMP"/publish/*.whl
+          export UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/optics-wheel"
+          uv sync --locked --no-dev --no-install-project --python .venv/bin/python
+          uv pip install --no-deps --python "$UV_PROJECT_ENVIRONMENT/bin/python" "$RUNNER_TEMP"/publish/*.whl
           "$RUNNER_TEMP/optics-wheel/bin/python" -I benchmarks/wheel_replay.py
         env:
           OPENBLAS_NUM_THREADS: "1"
